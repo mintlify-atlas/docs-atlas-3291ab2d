@@ -1,0 +1,154 @@
+---
+title: "Métodos de Pago"
+description: "Descripción completa de los cuatro métodos de pago disponibles en ASWA: Efectivo, Yape, Plin y Transferencia bancaria."
+---
+
+ASWA ofrece cuatro métodos de pago, mostrados como una cuadrícula de 4 columnas (`.pgrd`) en la sección de pago del formulario de pedido.
+
+<Note>
+  La confirmación de pago es **manual** en todos los casos. El negocio verifica el pago vía WhatsApp antes de despachar el pedido. No hay integración de webhook ni verificación automática de pagos.
+</Note>
+
+---
+
+## Los cuatro métodos de pago
+
+<Tabs>
+  <Tab title="Efectivo">
+    ### Efectivo (💵)
+
+    El método más simple. El cliente paga al deliverista en efectivo cuando recibe el pedido.
+
+    **Flujo:**
+    1. El cliente selecciona "Efectivo" en la app. El botón `#pay-Efectivo` se activa con borde amarillo.
+    2. Aparece el campo `#vueltoBox` — el cliente puede indicar con cuánto pagará para que el deliverista lleve cambio exacto.
+    3. El pedido se envía a WhatsApp con el método de pago indicado.
+    4. El deliverista cobra al cliente al momento de la entrega y entrega el cambio si corresponde.
+    5. El deliverista reporta el cobro al negocio.
+
+    **Cuándo es apropiado:**
+    - Para clientes nuevos que no tienen Yape configurado.
+    - Pedidos pequeños donde el vuelto es mínimo.
+    - Zonas sin buena cobertura de internet donde Yape puede fallar.
+
+    <Tip>
+      Para operaciones de alto volumen, considera requerir Yape como método de pago principal. Manejar efectivo con múltiples deliveristas aumenta el riesgo de errores en el cuadre de caja.
+    </Tip>
+  </Tab>
+
+  <Tab title="Yape">
+    ### Yape (📲)
+
+    Yape es la billetera digital más popular del Perú, usada por más de 12 millones de peruanos. Es el método de pago digital recomendado para ASWA.
+
+    **Flujo:**
+    1. El cliente selecciona "Yape" en la app. El botón `#pay-Yape` se activa.
+    2. El bloque `.ybox` (`#yapeBox`) aparece con animación mostrando:
+       - El tag "PAGAR CON YAPE" (`.ybox-tag`)
+       - El código QR del negocio (`yape del negocio.jpg`, 190×190px)
+       - El número Yape del negocio (`.ynum`): **+51 947 999 736**
+    3. El cliente abre su app de Yape, escanea el QR o busca el número del negocio.
+    4. El cliente realiza el pago por el monto exacto del pedido.
+    5. El cliente toma una captura de pantalla de la confirmación de Yape.
+    6. El cliente incluye la captura en el mensaje de WhatsApp del pedido.
+    7. El negocio verifica la recepción en su app de Yape antes de preparar el pedido.
+
+    **Configuración del QR:**
+    Reemplaza `yape del negocio.jpg` en el directorio raíz con el QR de tu negocio. Para obtener tu QR: abre Yape → toca tu foto de perfil → "Mi QR" → guarda la imagen.
+
+    Consulta la guía completa en [Integración con Yape](/guides/yape-integration).
+  </Tab>
+
+  <Tab title="Plin">
+    ### Plin (💜)
+
+    Plin es otra billetera digital peruana. Su flujo en la app es idéntico al de Yape.
+
+    **Flujo:**
+    1. El cliente selecciona "Plin". El botón `#pay-Plin` se activa.
+    2. El bloque `#yapeBox` aparece mostrando el QR del negocio y el número — la misma imagen QR que Yape.
+    3. El tag cambia a "PAGAR CON PLIN" (`#yboxTag`).
+    4. El cliente paga desde su app de Plin usando el QR o número.
+    5. El cliente envía captura de confirmación en WhatsApp.
+
+    <Note>
+      Plin y Yape comparten el mismo contenedor visual `#yapeBox` en el HTML. Si necesitas mostrar QRs o números diferentes para cada app, deberás duplicar el contenedor y manejar la visibilidad por separado en JavaScript.
+    </Note>
+  </Tab>
+
+  <Tab title="Transferencia">
+    ### Transferencia Bancaria (🏦)
+
+    Para clientes que prefieren transferir desde su banco (BCP, Interbank, BBVA, etc.).
+
+    **Flujo:**
+    1. El cliente selecciona "Transferencia". El botón `#pay-Transferencia` se activa.
+    2. El bloque `#yapeBox` aparece con el QR del negocio — en este caso sirve como referencia del número de cuenta.
+    3. El negocio debe tener visibles sus datos bancarios en el mensaje de WhatsApp o en la descripción del QR.
+    4. El cliente realiza la transferencia y envía el comprobante por WhatsApp.
+    5. El negocio verifica la acreditación antes de despachar.
+
+    **Configuración recomendada:**
+    Incluye los datos bancarios del negocio en el texto del mensaje de WhatsApp del pedido, o agrega una sección de información bancaria visible cuando se selecciona este método.
+  </Tab>
+</Tabs>
+
+---
+
+## Comparación de métodos
+
+| Método | Verificación | Riesgo | Recomendado para |
+|---|---|---|---|
+| Efectivo | Al momento de la entrega | Manejo de cambio, cuadre de caja | Clientes sin apps digitales |
+| Yape | Manual en app Yape | Mínimo | La mayoría de pedidos |
+| Plin | Manual en app Plin | Mínimo | Clientes con Plin activo |
+| Transferencia | Manual en banca online | Demoras en acreditación | Pedidos de mayor monto |
+
+---
+
+## Campo de vuelto (Efectivo)
+
+Cuando el cliente selecciona Efectivo, aparece el bloque `#vueltoBox` con:
+
+```html
+<div class="vbox" id="vueltoBox">
+  <span class="vlbl">¿Con cuánto pagarás?</span>
+  <input type="number" id="pagoCon" ...>
+  <div class="vmsg" id="vmsg">Vuelto: S/ 0.00</div>
+</div>
+```
+
+El campo `#pagoCon` permite al cliente indicar el billete con que pagará. El JavaScript calcula automáticamente el vuelto (`total - pagoCon`) y lo muestra en `#vmsg`. Esta información viaja en el mensaje de WhatsApp para que el deliverista lleve el cambio exacto.
+
+---
+
+## Agregar o modificar métodos de pago
+
+Los métodos de pago están definidos en el HTML como botones `.popt` dentro de `.pgrd`:
+
+```html
+<div class="pgrd">
+  <div class="popt on" id="pay-Efectivo" onclick="setPago('Efectivo')">
+    <span class="pic">💵</span>Efectivo
+  </div>
+  <div class="popt" id="pay-Yape" onclick="setPago('Yape')">
+    <span class="pic">📱</span>Yape
+  </div>
+  <div class="popt" id="pay-Plin" onclick="setPago('Plin')">
+    <span class="pic">💜</span>Plin
+  </div>
+  <div class="popt" id="pay-Transferencia" onclick="setPago('Transferencia')">
+    <span class="pic">🏦</span>Transf.
+  </div>
+</div>
+```
+
+Para **agregar un método**: duplica un bloque `.popt` con un nuevo `id` y nombre, y agrega la lógica correspondiente en la función `setPago()` en el JavaScript.
+
+Para **eliminar un método**: simplemente elimina el bloque `.popt` del HTML.
+
+Para **cambiar el método predeterminado**: el método con clase `on` inicial es el predeterminado (actualmente Efectivo).
+
+<Tip>
+  Para operaciones de alto volumen, considera requerir el pago con Yape o Plin antes de aceptar el pedido. Esto elimina el riesgo de efectivo faltante y acelera el proceso de verificación.
+</Tip>

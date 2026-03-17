@@ -1,0 +1,254 @@
+---
+title: "Esquema de Firestore"
+description: "Referencia completa de todas las colecciones y campos de la base de datos Firestore de ASWA."
+---
+
+ASWA usa cuatro colecciones principales en Firestore. Todas las queries de pedidos y clientes incluyen un filtro por `businessId` para soportar el modelo multi-negocio.
+
+## Colección: `negocios`
+
+Almacena la configuración de cada negocio en la plataforma. Los campos de esta colección se cargan al inicio de la app mediante la función `cargarNegocio()` y sobreescriben los valores por defecto en el código.
+
+**Document ID:** `{BUSINESS_ID}` — por ejemplo, `aswa001`
+
+<ResponseField name="nombre" type="string">
+  Nombre del negocio tal como aparece en la UI de la app.
+  
+  Ejemplo: `"La Rica Chicha"`
+</ResponseField>
+
+<ResponseField name="whatsapp1" type="string">
+  Número WhatsApp principal del negocio. Incluye código de país sin el símbolo `+`.
+  
+  Ejemplo: `"51955273229"` (51 = Perú)
+</ResponseField>
+
+<ResponseField name="whatsapp2" type="string">
+  Número WhatsApp secundario. Se usa como respaldo si el principal no responde.
+  
+  Ejemplo: `"51986445531"`
+</ResponseField>
+
+<ResponseField name="distritos" type="array">
+  Lista de distritos con cobertura de delivery y sus precios. Campo opcional, extendible por negocio.
+</ResponseField>
+
+<ResponseField name="redesSociales" type="object">
+  Links a redes sociales del negocio. Campo opcional.
+</ResponseField>
+
+---
+
+## Colección: `pedidos`
+
+Un documento por pedido. Se crea cuando el cliente confirma su pedido en la app, antes de abrir WhatsApp.
+
+**Document ID:** auto-generado por Firestore
+
+<ResponseField name="businessId" type="string" required>
+  Referencia al documento en la colección `negocios`. Usado para filtrar pedidos por negocio.
+  
+  Ejemplo: `"aswa001"`
+</ResponseField>
+
+<ResponseField name="cliente" type="string" required>
+  Nombre completo del cliente tal como lo ingresó en el formulario.
+  
+  Ejemplo: `"María Torres"`
+</ResponseField>
+
+<ResponseField name="telefono" type="string" required>
+  Número de teléfono del cliente. Se usa como identificador en la colección `clientes`.
+  
+  Ejemplo: `"955273229"`
+</ResponseField>
+
+<ResponseField name="direccion" type="string" required>
+  Dirección de entrega ingresada por el cliente.
+  
+  Ejemplo: `"Jr. Libertad 234, Morales"`
+</ResponseField>
+
+<ResponseField name="distrito" type="string" required>
+  Distrito de entrega. Determina el costo de delivery.
+  
+  Valores: `"Morales"` | `"Tarapoto"` | `"Banda de Shilcayo"`
+</ResponseField>
+
+<ResponseField name="productos" type="array" required>
+  Lista de productos del pedido.
+
+  <Expandable title="Propiedades de cada producto">
+    <ResponseField name="nombre" type="string">
+      Nombre del producto. Ejemplo: `"Chicha de 2 Litros"`
+    </ResponseField>
+    <ResponseField name="qty" type="number">
+      Cantidad solicitada.
+    </ResponseField>
+    <ResponseField name="precio" type="number">
+      Precio unitario en PEN al momento del pedido.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="total" type="number" required>
+  Total del pedido en soles (PEN), incluyendo delivery y descuentos.
+  
+  Ejemplo: `28.00`
+</ResponseField>
+
+<ResponseField name="delivery" type="number">
+  Costo de delivery en PEN. Varía según el distrito.
+  
+  Ejemplo: `3.00`
+</ResponseField>
+
+<ResponseField name="descuento" type="number">
+  Descuento aplicado en PEN. `0` si no hay descuento activo.
+</ResponseField>
+
+<ResponseField name="metodoPago" type="string" required>
+  Método de pago seleccionado por el cliente.
+  
+  Valores: `"Efectivo"` | `"Yape"` | `"Transferencia"` | `"Contraentrega"`
+</ResponseField>
+
+<ResponseField name="estado" type="string">
+  Estado actual del pedido, actualizado por el negocio y el deliverista.
+  
+  Valores: `"Pendiente"` → `"Pagado"` → `"En reparto"` → `"Confirmado"`
+</ResponseField>
+
+<ResponseField name="referido" type="string">
+  Código de referido si el cliente fue invitado por otro cliente. Vacío si no aplica.
+</ResponseField>
+
+<ResponseField name="gps" type="object">
+  Coordenadas GPS si el cliente autorizó el acceso a su ubicación.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="lat" type="number">
+      Latitud. Ejemplo: `-6.4738`
+    </ResponseField>
+    <ResponseField name="lng" type="number">
+      Longitud. Ejemplo: `-76.3597`
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="timestamp" type="timestamp" required>
+  Fecha y hora del pedido, generada por `serverTimestamp()` de Firestore.
+</ResponseField>
+
+<ResponseField name="uid" type="string" required>
+  UID anónimo de Firebase Auth del cliente que realizó el pedido.
+</ResponseField>
+
+---
+
+## Colección: `clientes`
+
+Perfil de cada cliente con su historial de lealtad y referidos. Se crea o actualiza cada vez que el cliente realiza un pedido.
+
+**Document ID:** número de teléfono o UID del cliente
+
+<ResponseField name="nombre" type="string">
+  Nombre del cliente.
+</ResponseField>
+
+<ResponseField name="telefono" type="string">
+  Número de teléfono del cliente.
+</ResponseField>
+
+<ResponseField name="nivel" type="string">
+  Nivel de lealtad actual del cliente.
+  
+  Valores: `"bronce"` | `"plata"` | `"oro"` | `"diamante"`
+</ResponseField>
+
+<ResponseField name="pedidos" type="number">
+  Conteo total de pedidos realizados. Incrementa con cada pedido confirmado.
+</ResponseField>
+
+<ResponseField name="puntos" type="number">
+  Puntos de lealtad acumulados. Se usan para determinar el nivel y canjear descuentos.
+</ResponseField>
+
+<ResponseField name="codigo" type="string">
+  Código de referido único del cliente, generado al registrarse. Se comparte con amigos.
+  
+  Ejemplo: `"MARIA-X7K2"`
+</ResponseField>
+
+<ResponseField name="referidos" type="array">
+  Lista de teléfonos o UIDs de clientes que se registraron usando el código de este cliente.
+</ResponseField>
+
+<ResponseField name="descuentoActivo" type="object">
+  Descuento vigente disponible para el próximo pedido.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="monto" type="number">
+      Monto del descuento en PEN.
+    </ResponseField>
+    <ResponseField name="expiry" type="timestamp">
+      Fecha de vencimiento del descuento.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="uid" type="string">
+  UID de Firebase Auth asociado a este cliente.
+</ResponseField>
+
+---
+
+## Colección: `ugc`
+
+Contenido generado por usuarios (fotos con chicha). Cada documento corresponde a una foto enviada por un cliente desde el panel Bono de la app.
+
+**Document ID:** auto-generado por Firestore
+
+<ResponseField name="nombre" type="string" required>
+  Nombre del participante que subió el contenido.
+</ResponseField>
+
+<ResponseField name="referencia" type="string">
+  Referencia o caption del contenido ingresado por el usuario.
+</ResponseField>
+
+<ResponseField name="tipo" type="string">
+  Tipo de contenido. Por ahora solo `"foto"`, extensible a video en el futuro.
+</ResponseField>
+
+<ResponseField name="descripcion" type="string">
+  Descripción adicional del contenido.
+</ResponseField>
+
+<ResponseField name="imagenUrl" type="string" required>
+  URL pública de la imagen en Firebase Storage.
+  
+  Formato: `https://firebasestorage.googleapis.com/v0/b/{bucket}/o/...`
+</ResponseField>
+
+<ResponseField name="estado" type="string">
+  Estado de moderación del contenido.
+  
+  Valores: `"pendiente"` | `"aprobado"` | `"rechazado"`
+</ResponseField>
+
+<ResponseField name="likes" type="number">
+  Número de likes recibidos. Inicia en `0`.
+</ResponseField>
+
+<ResponseField name="destacado" type="boolean">
+  Si es `true`, la foto aparece destacada en la galería principal.
+</ResponseField>
+
+<ResponseField name="timestamp" type="timestamp" required>
+  Fecha y hora de envío, generada por `serverTimestamp()`.
+</ResponseField>
+
+<ResponseField name="uid" type="string" required>
+  UID anónimo de Firebase Auth del cliente que subió el contenido.
+</ResponseField>

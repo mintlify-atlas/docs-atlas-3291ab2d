@@ -1,0 +1,270 @@
+---
+title: "Guía de Inicio para Negocios"
+description: "Cómo configurar ASWA para tu negocio: Firebase, catálogo de productos, distritos de delivery y personalización de marca."
+---
+
+ASWA es una plataforma de pedidos digitales mobile-first construida sobre HTML5, JavaScript (ES6+) y Firebase Firestore, desplegada en GitHub Pages. Esta guía cubre todo lo que necesitas para adaptar ASWA a tu propio negocio de chicha.
+
+## Lo que necesitas antes de comenzar
+
+<CardGroup cols={3}>
+  <Card title="Cuenta Firebase" icon="fire">
+    Necesitas un proyecto Firebase con Firestore y Anonymous Authentication habilitados. Crea uno gratis en [console.firebase.google.com](https://console.firebase.google.com).
+  </Card>
+  <Card title="Cuenta GitHub" icon="github">
+    El sitio se despliega en GitHub Pages. Necesitas un repositorio público (o privado con plan de pago).
+  </Card>
+  <Card title="WhatsApp Business" icon="message-circle">
+    Los pedidos se coordinan por WhatsApp. Tener un número dedicado para el negocio (idealmente dos) facilita la operación.
+  </Card>
+</CardGroup>
+
+---
+
+## 1. Identificador del negocio (`BUSINESS_ID`)
+
+ASWA está diseñado con arquitectura multi-negocio. Cada instalación se identifica con un `BUSINESS_ID` único que vincula todos los datos (pedidos, clientes, fidelización) al negocio correcto en Firestore.
+
+Abre `index.html` y localiza este bloque cerca de la línea 65:
+
+```javascript
+// ── Identificador del negocio ──
+// Para agregar otro negocio, solo cambia este valor
+const BUSINESS_ID = "aswa001";
+```
+
+Cambia `"aswa001"` por el identificador de tu negocio (sin espacios ni caracteres especiales). Haz lo mismo en `ugc.html`, donde aparece la misma constante cerca de la línea 43.
+
+<Note>
+  El `BUSINESS_ID` es la clave que Firestore usa para filtrar pedidos, clientes y configuración. Si usas identificadores distintos en los dos archivos, los datos no se vincularán correctamente.
+</Note>
+
+---
+
+## 2. Nombre del negocio y números de WhatsApp
+
+El nombre del negocio se muestra en el header y en la Nota de Venta. Puedes configurarlo de dos formas:
+
+### Opción A — Editar directamente en el HTML
+
+En `index.html` (y `ugc.html`), busca el elemento `.bname` dentro del header:
+
+```html
+<div class="bname">La Rica Chicha</div>
+<div class="bsub">ASWA · El oro líquido de la selva</div>
+```
+
+Cambia el texto de `.bname` por el nombre de tu negocio y `.bsub` por tu eslogan.
+
+### Opción B — Cargar desde Firestore (recomendado)
+
+Crea un documento en la colección `negocios` con el ID igual a tu `BUSINESS_ID` y los campos:
+
+```json
+{
+  "nombre": "Tu Negocio",
+  "whatsapp1": "51900000001",
+  "whatsapp2": "51900000002"
+}
+```
+
+La función `cargarNegocio()` cargará estos valores automáticamente al iniciar la app, sobreescribiendo los valores por defecto del HTML.
+
+### Números de WhatsApp por defecto
+
+Si Firestore no devuelve datos, la app usa estos valores de fallback definidos en el HTML:
+
+```javascript
+// Números WhatsApp por defecto (se sobreescriben si existen en Firestore)
+window.WA1 = "51955273229";
+window.WA2 = "51986445531";
+```
+
+Cambia estos valores por los números de tu negocio (formato: código de país sin `+`, seguido del número). Para Perú: `519XXXXXXXX`.
+
+---
+
+## 3. Catálogo de productos
+
+Los tres productos de ASWA están definidos directamente en el HTML. No existe un panel de administración de productos — debes editarlos manualmente en `index.html` (y en `ugc.html` si quieres mantener consistencia).
+
+### Estructura de un producto
+
+Cada producto es un bloque `.pc` con un ID específico:
+
+```html
+<!-- 2 Litros → id="c-p2l" -->
+<div class="pc" id="c-p2l">
+  <img src="aswa de 2 litros 1.png" alt="2L" class="pimg">
+  <div style="flex:1">
+    <div class="pn">Chicha ASWA</div>          <!-- Nombre -->
+    <div class="pd">Presentación 2 Litros</div> <!-- Descripción -->
+    <div class="pp" id="pr-p2l">S/ 9.00</div>  <!-- Precio -->
+  </div>
+  ...
+</div>
+```
+
+### Los tres productos y sus elementos
+
+| Producto | Card ID | Precio ID | Precio actual | Imagen |
+|---|---|---|---|---|
+| Chicha 2L | `#c-p2l` | `#pr-p2l` | S/ 9.00 | `aswa de 2 litros 1.png` |
+| Chicha 3L | `#c-p3l` | `#pr-p3l` | S/ 13.00 | `aswa de 3 litros.png` |
+| Chicha Familiar 4L | `#c-p4l` | `#pr-p4l` | S/ 15.00 | `galon familiar de 4 litros.png` |
+
+### Cómo cambiar nombre, descripción y precio
+
+<Steps>
+  <Step title="Abre index.html en tu editor de código">
+    Busca el bloque con el ID del producto que quieres modificar, por ejemplo `id="c-p2l"`.
+  </Step>
+  <Step title="Edita el nombre del producto">
+    Cambia el texto dentro del elemento `.pn`:
+    ```html
+    <div class="pn">Tu nuevo nombre aquí</div>
+    ```
+  </Step>
+  <Step title="Edita la descripción">
+    Cambia el texto dentro del elemento `.pd`:
+    ```html
+    <div class="pd">Tu nueva descripción</div>
+    ```
+  </Step>
+  <Step title="Edita el precio">
+    Cambia el texto dentro del elemento `.pp`. Asegúrate de mantener el formato `S/ X.XX`:
+    ```html
+    <div class="pp" id="pr-p2l">S/ 12.00</div>
+    ```
+    El JavaScript lee el valor numérico de este elemento para calcular totales. El formato debe ser exactamente `S/ ` seguido del número con dos decimales.
+  </Step>
+  <Step title="Repite en ugc.html">
+    Si usas `ugc.html` también como punto de entrada, aplica los mismos cambios allí.
+  </Step>
+</Steps>
+
+<Warning>
+  El JavaScript extrae el precio con `parseFloat(element.textContent.replace('S/ ',''))`. Si cambias el formato del precio (por ejemplo, omites el espacio después de `S/`), el cálculo del total fallará y mostrará `S/ 0.00`.
+</Warning>
+
+---
+
+## 4. Distritos de delivery y tarifas
+
+Las zonas de delivery y sus precios están en un `<select>` en la sección "Tus datos" de `index.html` (y `ugc.html`), alrededor de la línea 1357:
+
+```html
+<select id="zona" class="inp" onchange="calcTotal()">
+  <option value="">Selecciona tu zona</option>
+  <option value="3">Morales — S/ 3.00</option>
+  <option value="4">Tarapoto — S/ 4.00</option>
+  <option value="5">Banda de Shilcayo — S/ 5.00</option>
+  <option value="0">Recojo en local — Gratis</option>
+  <option value="10">A nivel nacional — S/ 10.00</option>
+</select>
+```
+
+El atributo `value` de cada `<option>` es el **precio de delivery en soles** que se suma al total. Para modificar:
+
+- **Cambiar una tarifa**: modifica el `value` y el texto del `<option>` correspondiente.
+- **Agregar un distrito**: agrega un nuevo `<option>` con el valor de la tarifa.
+- **Eliminar un distrito**: elimina la línea `<option>` completa.
+
+**Ejemplo — agregar un distrito nuevo:**
+```html
+<option value="6">Cacatachi — S/ 6.00</option>
+```
+
+<Note>
+  El texto del `<option>` también es lo que se guarda en Firestore como `distrito` del pedido y lo que aparece en la Nota de Venta. Sé descriptivo.
+</Note>
+
+---
+
+## 5. Logo del negocio
+
+El logo aparece en el header (54×54px circular) y en la Nota de Venta (130×130px). Está referenciado como:
+
+```html
+<img src="logo de aswa.jpg" alt="ASWA" class="logo">
+```
+
+Para reemplazarlo:
+
+<Steps>
+  <Step title="Prepara tu imagen">
+    Usa una imagen cuadrada de al menos 400×400px en formato JPG o PNG. El nombre debe ser exactamente `logo de aswa.jpg` (con espacios, en minúsculas) o actualiza las referencias en el HTML.
+  </Step>
+  <Step title="Reemplaza el archivo">
+    Sube tu nueva imagen al directorio raíz del proyecto, reemplazando el archivo existente.
+  </Step>
+  <Step title="Verifica en la Nota de Venta">
+    La Nota de Venta también referencia `logo de aswa.jpg`. Si renombraste el archivo, busca todas las ocurrencias de `logo de aswa.jpg` en `index.html` y `ugc.html` y actualízalas.
+  </Step>
+</Steps>
+
+---
+
+## 6. Imágenes de productos
+
+Cada producto tiene una imagen de 70×70px. Los archivos actuales son:
+
+| Archivo | Producto |
+|---|---|
+| `aswa de 2 litros 1.png` | Chicha 2L |
+| `aswa de 3 litros.png` | Chicha 3L |
+| `galon familiar de 4 litros.png` | Chicha Familiar 4L |
+
+Para reemplazarlos, sube tus nuevas imágenes con exactamente los mismos nombres de archivo, o actualiza el atributo `src` en los elementos `.pimg` correspondientes.
+
+<Tip>
+  Las imágenes de producto se renderizan con `object-fit: contain` sobre un fondo oscuro (`#1a1a1e`). Los PNGs con fondo transparente funcionan mejor que los JPGs.
+</Tip>
+
+---
+
+## 7. Verificar la configuración de Firebase
+
+El proyecto de Firebase está configurado en el bloque `<script type="module">` al inicio de `index.html`:
+
+```javascript
+const cfg = {
+  apiKey:            "AIzaSy...",
+  authDomain:        "tu-proyecto.firebaseapp.com",
+  projectId:         "tu-proyecto",
+  storageBucket:     "tu-proyecto.appspot.com",
+  messagingSenderId: "XXXXXXXXX",
+  appId:             "1:XXXXXXXXX:web:XXXXXXXXX"
+};
+```
+
+Reemplaza estos valores con los de tu propio proyecto Firebase. Los encuentras en Firebase Console → Configuración del proyecto → Tus apps → SDK snippet.
+
+<Note>
+  La `apiKey` de Firebase Web es pública por diseño — es seguro incluirla en el código del cliente. La seguridad real se gestiona con Firestore Security Rules y dominios autorizados en Google Cloud Console.
+</Note>
+
+---
+
+## 8. Probar el sistema de extremo a extremo
+
+<Steps>
+  <Step title="Despliega en GitHub Pages">
+    Sube todos los archivos a tu repositorio de GitHub y activa GitHub Pages desde Settings → Pages → Source: main branch.
+  </Step>
+  <Step title="Abre la app en tu teléfono">
+    Visita tu URL de GitHub Pages en el navegador de tu teléfono. La app está optimizada para mobile (max-width: 430px).
+  </Step>
+  <Step title="Selecciona productos y completa el formulario">
+    Agrega productos al carrito, ingresa tu nombre, teléfono, dirección, zona y método de pago.
+  </Step>
+  <Step title="Envía el pedido por WhatsApp">
+    Toca "CONTINUAR →" para ver el resumen, luego "ENVIAR PEDIDO POR WHATSAPP". El mensaje se abrirá en WhatsApp con todos los detalles.
+  </Step>
+  <Step title="Verifica en Firestore">
+    Ve a console.firebase.google.com → tu proyecto → Firestore Database → colección `pedidos`. El pedido debe aparecer con estado `Pendiente`.
+  </Step>
+  <Step title="Confirma la entrega como deliverista">
+    Toca el botón discreto "🏍️ Soy deliverista" en la esquina inferior izquierda, ingresa el PIN `8521`, busca el pedido y confírmalo. El estado debe cambiar a `Confirmado` en Firestore.
+  </Step>
+</Steps>

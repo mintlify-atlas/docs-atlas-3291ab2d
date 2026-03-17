@@ -1,0 +1,125 @@
+---
+title: "Cómo Confirmar una Entrega"
+description: "Guía paso a paso para deliveristas: desde recibir el pedido por WhatsApp hasta registrar la entrega exitosa en la app."
+---
+
+Esta guía es para los **deliveristas (repartidores)** de La Rica Chicha ASWA. Explica cómo usar el panel secreto dentro de la app para registrar que entregaste un pedido.
+
+<Info>
+  El ID del pedido aparece en la **Nota de Venta** que el negocio genera después de que el cliente hace el pedido. El negocio puede enviarte el número de teléfono del cliente por WhatsApp cuando te asigne la entrega — es lo que necesitas para encontrar el pedido en el panel.
+</Info>
+
+---
+
+## Pasos para confirmar una entrega
+
+<Steps>
+  <Step title="Recibe la asignación del negocio">
+    El negocio te envía por WhatsApp los datos de la entrega:
+    - Nombre del cliente
+    - Dirección de entrega
+    - Número de teléfono del cliente (necesario para el panel)
+    - Total a cobrar (si el pago es en efectivo)
+    - Cualquier instrucción especial
+  </Step>
+
+  <Step title="Abre la app ASWA en tu teléfono">
+    Abre el navegador en tu teléfono y ve a la URL del negocio (por ejemplo, `jsangama.github.io/aswa` o la URL que el negocio te haya indicado). La app se carga completamente en el navegador — no necesitas instalar nada.
+  </Step>
+
+  <Step title="Toca el botón del deliverista">
+    Busca el pequeño botón **"🏍️ Soy deliverista"** en la **esquina inferior izquierda** de la pantalla. Está un poco transparente — es discreto para que los clientes no lo vean fácilmente.
+
+    Si no lo ves de inmediato, desplázate hacia arriba en la página y mira en la esquina inferior izquierda, justo encima de la barra de navegación.
+  </Step>
+
+  <Step title="Ingresa el PIN de 4 dígitos">
+    Se abre el **Panel Deliverista** con un teclado numérico. Ingresa el PIN de 4 dígitos que el negocio te proporcionó.
+
+    - Cada dígito que tocas rellena un punto amarillo en la parte superior.
+    - Si te equivocas, usa el botón ⌫ para borrar el último dígito.
+    - Si el PIN es incorrecto, los puntos se vuelven rojos y el panel se sacude. Intenta de nuevo.
+
+    <Warning>
+      El PIN predeterminado es `8521`. Si el negocio no te indicó otro PIN, usa este. Sin embargo, el negocio debería cambiar el PIN predeterminado antes de empezar operaciones.
+    </Warning>
+  </Step>
+
+  <Step title="Ingresa el número de teléfono del cliente">
+    Una vez autenticado, verás el campo para buscar el pedido. Escribe el número de celular del cliente (9 dígitos, sin el código de país).
+
+    La app buscará automáticamente el pedido activo para ese número.
+  </Step>
+
+  <Step title="Verifica los datos del pedido">
+    Si el pedido existe, aparecerá una tarjeta con:
+    - **Cliente**: verifica que el nombre coincida con la persona a quien entregas
+    - **Dirección**: confirma que es la dirección correcta
+    - **Pedido**: revisa los productos y cantidades que debes entregar
+    - **Total**: el monto que debes cobrar (si es efectivo)
+    - **Pago**: el método de pago acordado
+
+    Si algún dato no coincide con lo que el negocio te indicó, **no confirmes** y contacta al negocio antes.
+  </Step>
+
+  <Step title="Toca el botón Confirmar Entrega">
+    Cuando hayas entregado el pedido físicamente al cliente y verificado los datos, toca el botón verde grande:
+
+    **✅ CONFIRMAR QUE ENTREGUÉ**
+
+    El botón es verde brillante y dice claramente la acción. No lo toques hasta que hayas entregado el pedido.
+  </Step>
+
+  <Step title="Pantalla de éxito">
+    Aparecerá la pantalla de confirmación exitosa:
+    - Ícono ✅ grande
+    - Texto "¡ENTREGA REGISTRADA!"
+    - Mensaje explicando que el cliente recibirá una notificación para verificar
+
+    El estado del pedido en el sistema ahora está marcado como entregado. El cliente recibirá una notificación para confirmar por su parte.
+  </Step>
+
+  <Step title="Cierra el panel">
+    Toca **"🏍️ Listo — Cerrar panel"** para volver a la app normal. Puedes continuar con la siguiente entrega.
+  </Step>
+</Steps>
+
+---
+
+## Qué pasa después de tu confirmación
+
+Después de que confirmas la entrega:
+
+1. El sistema actualiza el estado del pedido en Firestore.
+2. El cliente recibe una indicación en la app para confirmar que recibió su chicha.
+3. Una vez que el cliente también confirma, se genera automáticamente su **Nota de Venta** con todos los detalles del pedido.
+4. El pedido se registra como venta real en el historial de fidelización del cliente, sumando un pedido a su contador de nivel.
+
+<Tip>
+  Pide al negocio que te envíe el **número de teléfono del cliente** por WhatsApp cuando te asigne la entrega. Es el dato que necesitas para encontrar el pedido en el panel. El ID del pedido (número en la Nota de Venta) **no** es lo que se usa para buscar en el panel — se usa el celular del cliente.
+</Tip>
+
+---
+
+## Solución de problemas comunes
+
+<Accordion title="No encuentro el botón del deliverista">
+  El botón es pequeño y semitransparente en la esquina inferior izquierda. Asegúrate de estar en la pantalla principal (tab "Pedir"). Desplázate hacia arriba si la barra flotante de total está cubriendo el área inferior. El botón está posicionado a 90px desde abajo y 16px desde la izquierda.
+</Accordion>
+
+<Accordion title="El PIN no funciona">
+  Verifica con el negocio cuál es el PIN actual. El PIN predeterminado es `8521`, pero el negocio puede haberlo cambiado. Si el negocio cambió el PIN y no te lo comunicó, solicítaselo directamente.
+</Accordion>
+
+<Accordion title="El número del cliente no encuentra el pedido">
+  Posibles causas:
+  - El número tiene un dígito incorrecto — pide confirmación al negocio.
+  - El pedido ya fue confirmado anteriormente (estado `Confirmado`).
+  - El pedido se realizó con un número diferente al que tienes.
+  
+  Contacta al negocio para obtener el número correcto.
+</Accordion>
+
+<Accordion title="Toqué Confirmar por error antes de entregar">
+  Contacta inmediatamente al negocio. El estado del pedido quedó marcado como entregado en Firestore. El negocio puede actualizar manualmente el estado desde Firestore Console si es necesario. No hay función de "deshacer" en el panel.
+</Accordion>

@@ -1,0 +1,215 @@
+---
+title: "Contenido Generado por Clientes (UGC)"
+description: "Sistema de envío, moderación y galería de contenido generado por clientes con concursos y ranking."
+---
+
+El módulo UGC de ASWA permite a los clientes subir fotos, videos y reseñas a cambio de descuentos en sus próximos pedidos. El contenido aprobado aparece en la galería pública y puede participar en concursos.
+
+## Flujo de envío de contenido
+
+<Steps>
+  <Step title="Completar información personal">
+    El cliente ingresa nombre, celular y si es su primera compra en los campos `#b-nombre`, `#b-celular` y el selector `#b-primera`.
+  </Step>
+  <Step title="Seleccionar tipo y plataforma">
+    Elige el tipo de contenido (`#b-tipo`) y la plataforma donde lo publicó (`#b-plataforma`). El tipo activa la actualización del bono mostrado (`actualizarBonoPill()`).
+  </Step>
+  <Step title="Ingresar detalles de la publicación">
+    Completa su usuario `@` en `#b-usuario`, el link de la publicación en `#b-link` y una descripción de su experiencia en `#b-mensaje`.
+  </Step>
+  <Step title="Subir archivo">
+    Toca la zona de carga `.upload-zone` para seleccionar una imagen o video desde su dispositivo.
+  </Step>
+  <Step title="Aceptar autorización">
+    Marca el checkbox `.autorizo-box` aceptando que ASWA puede usar su imagen en redes y materiales publicitarios.
+  </Step>
+  <Step title="Enviar">
+    El botón `.btn-enviar-bono` se activa (clase `.ready`) solo cuando todos los campos están completos y la autorización está marcada. Al pulsarlo llama a `enviarBono()`.
+  </Step>
+</Steps>
+
+## Formulario de envío
+
+### Tipos de contenido y bonos
+
+Los bonos de descuento por tipo de contenido son:
+
+| Tipo | Bono |
+|---|---|
+| Foto | +2% de descuento |
+| Video | +4% de descuento |
+| Reels / Story | +2% de descuento |
+| Reseña escrita | Bono especial |
+
+### Plataformas soportadas
+
+Instagram, TikTok, Facebook, YouTube, Google Maps y Otro.
+
+### Zona de carga de archivos
+
+```html
+<div class="upload-zone" id="uploadZone"
+     onclick="document.getElementById('b-foto').click()">
+  <div class="uico">📁</div>
+  <p>Toca para subir imagen o video</p>
+  <input type="file" id="b-foto" accept="image/*,video/*"
+         style="display:none" onchange="previsualizarArchivo(this)">
+</div>
+<img id="uploadPreview" class="upload-preview" alt="preview">
+```
+
+Cuando el cliente selecciona un archivo, la zona recibe la clase `.upload-zone.has-file` (borde verde) y la imagen de previsualización `.upload-preview` se hace visible.
+
+### Autorización
+
+```html
+<div class="autorizo-box">
+  <input type="checkbox" id="b-autorizo" onchange="checkBonoReady()">
+  <p>
+    <strong>AUTORIZO A ASWA</strong><br>
+    Uso de imagen en redes, publicidad y materiales.
+    Puedo solicitar eliminación. Mayor de 18 años.
+  </p>
+</div>
+```
+
+### Estado del botón enviar
+
+El botón `.btn-enviar-bono` tiene dos estados:
+
+- **Inactivo (predeterminado)**: fondo oscuro `var(--s2)`, texto gris, cursor `not-allowed`.
+- **Activo (`.ready`)**: fondo amarillo `var(--y)`, texto negro, cursor `pointer`. Se activa cuando todos los campos requeridos están completos y la autorización está marcada.
+
+## Almacenamiento en Firestore
+
+Cada envío se guarda en la colección `ugc` con campos que incluyen nombre, celular, tipo, plataforma, usuario, link, mensaje, campaña, estado de moderación (`pendiente` por defecto) y timestamp.
+
+<Info>
+Las imágenes y videos se almacenan en Firebase Storage. El documento `ugc` guarda la URL de descarga del archivo subido junto con los metadatos del formulario.
+</Info>
+
+## Galería pública
+
+La galería muestra el contenido aprobado por el administrador en una grilla de dos columnas (`.gal-grid`).
+
+### Filtros de la galería
+
+```html
+<div class="gal-filters">
+  <button class="gf-btn active" onclick="filtrarGal('todos', this)">Todos</button>
+  <button class="gf-btn" onclick="filtrarGal('destacados', this)">⭐ Destacados</button>
+  <button class="gf-btn" onclick="filtrarGal('recientes', this)">🕐 Recientes</button>
+  <button class="gf-btn" onclick="filtrarGal('populares', this)">🔥 Populares</button>
+</div>
+```
+
+El filtro activo recibe la clase `.gf-btn.active` (fondo amarillo, texto negro).
+
+### Tarjetas de galería
+
+Cada pieza de contenido aprobado se renderiza en una tarjeta `.gal-card` con proporción 1:1:
+
+<CardGroup cols={2}>
+  <Card title="Nombre de usuario" icon="user">
+    Texto `.gal-user` en la parte inferior izquierda de la tarjeta, sobre el gradiente oscuro.
+  </Card>
+  <Card title="Contador de likes" icon="heart">
+    Texto `.gal-likes` debajo del nombre, con opacidad reducida.
+  </Card>
+  <Card title="Badge destacado" icon="star">
+    El elemento `.gal-badge` aparece en la esquina superior derecha para contenido marcado como destacado por el administrador.
+  </Card>
+  <Card title="Overlay gradiente" icon="image">
+    El elemento `.gal-overlay` crea un gradiente de negro transparente a negro en la parte inferior de la imagen.
+  </Card>
+</CardGroup>
+
+## Sistema de concursos
+
+La pestaña "Concurso" muestra las convocatorias activas en tarjetas `.concurso-card` con gradiente:
+
+### Concurso de foto
+
+Tarjeta con gradiente `linear-gradient(135deg, #ec4899, #f97316, #eab308)` (rosa → naranja → amarillo).
+
+### Concurso de video
+
+Tarjeta con gradiente `linear-gradient(135deg, #7c3aed, #2563eb, #0891b2)` (morado → azul → cian).
+
+Cada tarjeta de concurso incluye:
+
+<AccordionGroup>
+  <Accordion title="Premio">
+    Bloque `.conc-premio` con fondo negro semitransparente que muestra la etiqueta "Premio" y el valor (ej. "Pedido Gratis" o "Galón Familiar Gratis").
+  </Accordion>
+  <Accordion title="Descripción">
+    Texto `.conc-desc` con instrucciones de participación.
+  </Accordion>
+  <Accordion title="Metadata">
+    Chips `.conc-pill` que muestran la fecha límite (📅) y el número de participantes (👥). Los valores se cargan dinámicamente desde Firestore.
+  </Accordion>
+  <Accordion title="Botón de participación">
+    El botón `.btn-participar` redirige a la página de bono (UGC) llamando a `irA('bono')`.
+  </Accordion>
+</AccordionGroup>
+
+## Ranking del concurso
+
+El componente `.conc-ranking` muestra el leaderboard actual con posiciones codificadas por color:
+
+```html
+<div class="conc-ranking">
+  <h3>🏅 Ranking actual</h3>
+  <div id="rankingLista">
+    <!-- .rank-item generados dinámicamente desde Firestore -->
+  </div>
+</div>
+```
+
+Cada posición `.rank-item` contiene:
+
+- **Número de posición** (`.rank-num`): tipografía Bebas Neue 22px. Colores: `.gold` → `#fbbf24`, `.silver` → `#94a3b8`, `.bronze` → `#b45309`.
+- **Info del participante** (`.rank-info`): nombre (`.rank-user`) y descripción (`.rank-sub`).
+- **Likes totales** (`.rank-likes`): número en amarillo `var(--y)`, peso 800.
+
+## Clase Missions
+
+El sistema de misiones permite definir retos específicos para los clientes:
+
+```javascript
+class Missions {
+  constructor() {
+    this.missions = [];
+  }
+
+  addMission(mission) {
+    this.missions.push(mission);
+    // Lógica adicional para guardar la misión
+  }
+
+  completeMission(missionId) {
+    // Lógica para marcar una misión como completada
+  }
+}
+```
+
+Las misiones pueden estar ligadas a acciones como publicar en una plataforma específica, alcanzar un número de likes, o participar en una campaña activa (`#b-campana`).
+
+## Panel de administración UGC
+
+El administrador puede:
+
+<CardGroup cols={2}>
+  <Card title="Aprobar contenido" icon="check">
+    Cambia el estado del documento `ugc` de `pendiente` a `aprobado`, haciéndolo visible en la galería pública.
+  </Card>
+  <Card title="Rechazar contenido" icon="x">
+    Cambia el estado a `rechazado` con una nota opcional de motivo.
+  </Card>
+  <Card title="Destacar contenido" icon="star">
+    Marca el item como `destacado: true`, mostrando el badge amarillo en la tarjeta de galería.
+  </Card>
+  <Card title="Métricas ROI" icon="bar-chart">
+    El panel de administración incluye métricas de rendimiento y estimados de ROI basados en el contenido generado.
+  </Card>
+</CardGroup>

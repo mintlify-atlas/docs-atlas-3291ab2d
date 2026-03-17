@@ -1,0 +1,200 @@
+---
+title: "Moderación de Contenido UGC"
+description: "Cómo gestionar el contenido generado por usuarios: formulario de envío, flujo de aprobación en Firestore, galería y gestión de concursos."
+---
+
+ASWA incluye un módulo de User-Generated Content (UGC) que permite a los clientes compartir fotos y videos de su experiencia con la chicha, ganar bonos de descuento y participar en concursos de la marca.
+
+## Flujo de envío desde el cliente
+
+<Steps>
+  <Step title="Acceder a la página UGC">
+    El cliente navega a `ugc.html` (accesible desde el botón "Bono" en la navegación inferior de la app) o directamente desde la página principal en la tab "Bono".
+  </Step>
+  <Step title="Completar el formulario de información personal">
+    En la sección **Tu Info**, el cliente ingresa:
+    - **Nombre** (campo `#b-nombre`)
+    - **Celular** (campo `#b-celular`, 9 dígitos)
+    - **¿Primera compra?** — Selecciona entre "Sí, es mi primera vez" o "No, ya soy cliente" (`#b-primera`)
+  </Step>
+  <Step title="Completar el formulario de contenido">
+    En la sección **Contenido**, el cliente completa:
+    - **Tipo de contenido**: Foto / Video / Reels o Story / Reseña escrita (`#b-tipo`)
+    - **Plataforma**: Instagram, TikTok, Facebook, YouTube, Google Maps u Otro (`#b-plataforma`)
+    - **Usuario @**: su handle en la plataforma (`#b-usuario`)
+    - **Link publicación**: URL directa al post (`#b-link`)
+    - **Mensaje/Experiencia**: descripción libre (`#b-mensaje`)
+    - **Campaña**: opcionalmente vincula a una campaña activa (`#b-campana`)
+  </Step>
+  <Step title="Subir archivo">
+    El cliente toca la **zona de carga** (`#uploadZone`) para seleccionar o arrastrar una imagen o video desde su dispositivo. La zona cambia de borde amarillo a borde verde cuando hay un archivo cargado (`.upload-zone.has-file`). Se muestra una vista previa (`#uploadPreview`).
+  </Step>
+  <Step title="Aceptar autorización">
+    El cliente debe marcar la casilla en `.autorizo-box` que dice:
+
+    > **AUTORIZO A ASWA** — Uso de imagen en redes, publicidad y materiales. Puedo solicitar eliminación. Mayor de 18 años.
+  </Step>
+  <Step title="Enviar">
+    El botón `#btnEnviarBono` (`.btn-enviar-bono`) solo se activa (`.ready`) cuando el formulario está completo **y** la casilla de autorización está marcada. Al tocarlo, el contenido se guarda en la colección `ugc` de Firestore con estado `pendiente`.
+  </Step>
+</Steps>
+
+### Bonos disponibles por tipo de contenido
+
+| Tipo | Bono adicional |
+|---|---|
+| Foto | +2% de descuento |
+| Video | +4% de descuento |
+| Reels / Story | +2% de descuento |
+| Reseña escrita | Según configuración |
+
+---
+
+## Estructura del documento UGC en Firestore
+
+Cada envío de contenido se guarda en la colección `ugc` con la siguiente estructura:
+
+```json
+{
+  "businessId":  "aswa001",
+  "nombre":      "Carlos Pérez",
+  "celular":     "987123456",
+  "primera":     "no",
+  "tipo":        "foto",
+  "plataforma":  "instagram",
+  "usuario":     "@carlospz_morales",
+  "link":        "https://instagram.com/p/...",
+  "mensaje":     "La mejor chicha de Tarapoto!",
+  "campana":     "verano2026",
+  "foto":        "<base64 o URL de Storage>",
+  "estado":      "pendiente",
+  "destacado":   false,
+  "likes":       0,
+  "timestamp":   "<Firestore ServerTimestamp>"
+}
+```
+
+---
+
+## Flujo de revisión y moderación
+
+<Steps>
+  <Step title="Abrir Firestore Console">
+    Ve a [console.firebase.google.com](https://console.firebase.google.com) → tu proyecto → **Firestore Database**.
+  </Step>
+  <Step title="Navegar a la colección ugc">
+    Haz clic en la colección `ugc`. Los envíos pendientes tienen `estado: "pendiente"`.
+  </Step>
+  <Step title="Revisar el contenido">
+    Abre cada documento y revisa:
+    - El link a la publicación original (`link`)
+    - El mensaje del cliente (`mensaje`)
+    - La imagen o video adjunto (`foto`)
+    - La plataforma y usuario para verificar autenticidad
+  </Step>
+  <Step title="Aprobar o rechazar">
+    Edita el campo `estado`:
+    - `"aprobado"` — El contenido aparecerá en la galería pública de la app.
+    - `"rechazado"` — El contenido no aparece. Considera contactar al cliente si el rechazo es por error técnico.
+  </Step>
+  <Step title="Destacar contenido excepcional">
+    Para el mejor contenido, establece `destacado: true`. Las tarjetas destacadas muestran el badge `.gal-badge` en la galería.
+  </Step>
+</Steps>
+
+<Tip>
+  Revisa y modera los envíos pendientes al menos una vez al día. Los clientes esperan ver su contenido publicado rápidamente y la demora reduce la motivación para participar.
+</Tip>
+
+---
+
+## Galería pública
+
+El contenido aprobado aparece en la galería dentro de `#page-galeria`, en la cuadrícula `.gal-grid`. Cada tarjeta `.gal-card` muestra:
+
+- **Imagen** del contenido, cubriendo toda la tarjeta (`object-fit: cover`)
+- **Overlay** oscuro en la parte inferior
+- **Nombre del usuario** (`.gal-user`)
+- **Número de likes** (`.gal-likes`)
+- **Badge "DESTACADO"** (`.gal-badge`) si `destacado: true`
+
+### Filtros de la galería
+
+La galería tiene 4 pestañas de filtro:
+
+| Filtro | Comportamiento |
+|---|---|
+| Todos | Muestra todo el contenido aprobado |
+| Destacados | Solo los documentos con `destacado: true` |
+| Recientes | Ordenado por `timestamp` descendente |
+| Populares | Ordenado por `likes` descendente |
+
+---
+
+## Gestión de concursos
+
+La página de concurso (`#page-concurso`) muestra dos tarjetas de concurso activas: **Mejor Foto** y **Mejor Video**.
+
+### Configurar un concurso en Firestore
+
+Los datos del concurso se cargan dinámicamente. Crea o actualiza documentos en la colección `concursos` con campos como:
+
+```json
+{
+  "tipo":         "foto",
+  "titulo":       "📸 MEJOR FOTO",
+  "subtitulo":    "ASWA · Verano 2026",
+  "premio":       "Pedido Gratis",
+  "descripcion":  "Sube tu mejor foto con tu chicha ASWA y gana",
+  "fecha":        "31 Marzo 2026",
+  "activo":       true
+}
+```
+
+Los IDs de los elementos de UI que se actualizan son:
+
+| Elemento | Campo Firestore |
+|---|---|
+| `#concFotoSubtitle` | `subtitulo` |
+| `#concFotoPremio` | `premio` |
+| `#concFotoDesc` | `descripcion` |
+| `#concFotoFecha` | `fecha` |
+| `#concFotoPart` | Contador de participantes (calculado) |
+
+### Ranking por likes
+
+El ranking (`#rankingLista`) dentro de `.conc-ranking` muestra los participantes ordenados por el campo `likes` de sus documentos UGC. Las posiciones 1, 2 y 3 reciben clases especiales:
+
+- `.rank-num.gold` — color dorado para el primer lugar
+- `.rank-num.silver` — color plateado para el segundo
+- `.rank-num.bronze` — color bronce para el tercero
+
+---
+
+## Métricas de rendimiento UGC
+
+Para evaluar el ROI de tus campañas de UGC, monitorea en Firestore:
+
+- **Total de envíos** por período (campo `timestamp` + filtro por `campana`)
+- **Tasa de aprobación**: documentos con `estado: "aprobado"` / total
+- **Engagement**: suma de `likes` en el contenido aprobado
+- **Conversión**: clientes con UGC aprobado que realizaron pedidos posteriores (cruzar colección `clientes`)
+
+---
+
+## Buenas prácticas de moderación
+
+<CardGroup cols={2}>
+  <Card title="Responde rápido" icon="clock">
+    Modera en menos de 24 horas. Los clientes que ven su contenido publicado rápidamente tienen más probabilidad de participar de nuevo.
+  </Card>
+  <Card title="Destaca el mejor contenido" icon="star">
+    Marca como `destacado: true` al menos 3-5 piezas por semana. El contenido destacado aparece primero y sirve de inspiración para otros clientes.
+  </Card>
+  <Card title="Gestiona concursos mensuales" icon="trophy">
+    Cambia los premios de los concursos cada mes para mantener el interés. Anuncia los ganadores por WhatsApp y en tus redes sociales.
+  </Card>
+  <Card title="Rechaza con criterio" icon="shield">
+    Rechaza solo contenido irrelevante, ofensivo o que no cumpla la autorización. Para contenido de baja calidad pero auténtico, considera aprobarlo de todas formas — la autenticidad supera la perfección.
+  </Card>
+</CardGroup>

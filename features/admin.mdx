@@ -1,0 +1,213 @@
+---
+title: "Panel Administrativo"
+description: "Gestión de pedidos, configuración del negocio, moderación UGC y herramientas operativas de ASWA."
+---
+
+El panel administrativo de ASWA permite gestionar pedidos, configurar el negocio, moderar contenido UGC y supervisar al equipo de delivery. La configuración del negocio se centraliza en el documento Firestore `negocios/{BUSINESS_ID}`.
+
+## Identificador del negocio
+
+Todo el sistema es multi-negocio. Cada instancia se identifica con la constante `BUSINESS_ID`:
+
+```javascript
+const BUSINESS_ID = "aswa001";
+```
+
+Para desplegar otra marca o sucursal, basta con cambiar este valor. En el futuro puede obtenerse dinámicamente desde la URL (`?b=aswa001`), un subdominio (`aswa.laricachicha.com`) o un sistema de login.
+
+## Función cargarNegocio()
+
+Al iniciar la app, `cargarNegocio()` obtiene la configuración del negocio desde Firestore y actualiza la UI y las variables globales:
+
+```javascript
+async function cargarNegocio() {
+  try {
+    const snap = await window.FB.getDoc(
+      window.FB.doc(db, 'negocios', BUSINESS_ID)
+    );
+    if (snap.exists()) {
+      const data = snap.data();
+      if (data.nombre) {
+        document.querySelector('.bname').textContent = data.nombre;
+      }
+      if (data.whatsapp1) window.WA1 = data.whatsapp1;
+      if (data.whatsapp2) window.WA2 = data.whatsapp2;
+      window.NEGOCIO = data;
+    }
+  } catch(e) {
+    console.warn('cargarNegocio:', e.message);
+  }
+}
+```
+
+### Campos configurables en Firestore
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `nombre` | string | Nombre del negocio. Actualiza `.bname` en el header. |
+| `whatsapp1` | string | Número principal de WhatsApp (ej. `"51955273229"`). |
+| `whatsapp2` | string | Número secundario de WhatsApp. |
+| `facebook` | string | URL del perfil de Facebook. |
+| `instagram` | string | URL del perfil de Instagram. |
+| `tiktok` | string | URL del perfil de TikTok. |
+| `x` | string | URL del perfil de X (Twitter). |
+| `youtube` | string | URL del canal de YouTube. |
+| `maps` | string | URL de Google Maps del local. |
+
+## Gestión de estados de pedidos
+
+El administrador puede actualizar el campo `estado` de cada documento en `pedidos`:
+
+<Steps>
+  <Step title="Pendiente">
+    Estado inicial. El pedido aparece en la cola de trabajo. El cliente acaba de enviarlo por WhatsApp.
+  </Step>
+  <Step title="Pagado">
+    El admin confirma que el pago fue recibido (para Yape, Plin o Transferencia). Para pedidos en efectivo, se marca al momento de la entrega.
+  </Step>
+  <Step title="En reparto">
+    El admin asigna el pedido al deliverista y actualiza el estado para que el deliverista pueda encontrarlo en su panel.
+  </Step>
+  <Step title="Confirmado">
+    El deliverista confirma la entrega desde su panel con PIN. El cliente puede confirmar también desde el modal `#mConfirmar`.
+  </Step>
+</Steps>
+
+```javascript
+// Actualizar estado de un pedido
+await window.FB.updateDoc(
+  window.FB.doc(db, 'pedidos', pedidoId),
+  { estado: 'En reparto' }
+);
+```
+
+## Moderación de contenido UGC
+
+El admin visualiza todos los envíos de la colección `ugc` con estado `pendiente` y puede:
+
+<CardGroup cols={2}>
+  <Card title="Aprobar" icon="check-circle">
+    Actualiza `estado` a `aprobado`. El contenido aparece inmediatamente en la galería pública.
+  </Card>
+  <Card title="Rechazar" icon="x-circle">
+    Actualiza `estado` a `rechazado`. El contenido no se muestra en la galería.
+  </Card>
+  <Card title="Destacar" icon="star">
+    Establece `destacado: true`. Muestra el badge amarillo en la tarjeta y el item aparece al filtrar por "Destacados".
+  </Card>
+  <Card title="Gestionar concursos" icon="trophy">
+    Crea y edita concursos activos en Firestore. Configura título, premio, descripción y fecha límite. Los cambios se reflejan en tiempo real para los clientes.
+  </Card>
+</CardGroup>
+
+## Nota de venta
+
+Tras confirmar un pedido, el sistema genera automáticamente una nota de venta imprimible. La nota se muestra en el modal `.nota-modal` y contiene:
+
+<AccordionGroup>
+  <Accordion title="Cabecera del documento">
+    Logo del negocio (130×130px con borde redondeado), nombre en mayúsculas dorado `#c27c00`, subtítulo, número de nota y fecha. Borde inferior amarillo `#facc15` de 3px.
+  </Accordion>
+  <Accordion title="Datos del cliente">
+    Tabla `.nota-cliente` con filas `.nc-row` para nombre, teléfono, dirección, zona y método de pago. Formato ticket con separadores punteados.
+  </Accordion>
+  <Accordion title="Nivel de fidelización">
+    Badge `.nota-nivel-badge` con colores por nivel en versión fondo claro (blanco): `.nnb-bronce`, `.nnb-plata`, `.nnb-oro`, `.nnb-diamante`. Código de cliente en caja `.nota-cod-box` con borde punteado dorado.
+  </Accordion>
+  <Accordion title="Tabla de productos">
+    Grid de 4 columnas (Producto | Cant | Unit | Subtotal). Encabezado gris `#f9fafb`. Precio subtotal en dorado `#c27c00`. Fila de delivery con fondo gris al pie.
+  </Accordion>
+  <Accordion title="Totales">
+    Subtotal, descuento aplicado (en verde) y delivery en filas `.nota-tot-row`. Total final en bloque `.nota-gran-total` con borde amarillo y total en tipografía Bebas Neue 38px.
+  </Accordion>
+</AccordionGroup>
+
+### Acciones de la nota
+
+```html
+<!-- Botones de la nota de venta -->
+<div class="nota-actions-row">
+  <button class="nota-btn-dl">Descargar</button>  <!-- fondo amarillo -->
+  <button class="nota-btn-pr">Imprimir</button>   <!-- fondo azul #1e3a8a -->
+</div>
+<button class="nota-btn-cl">Cerrar</button>
+```
+
+## Gestión del PIN del deliverista
+
+El PIN de acceso al panel del deliverista está definido como constante en el código fuente:
+
+```javascript
+// En ugc.html
+const DELIVERY_PIN = "8521";
+```
+
+<Warning>
+Este PIN es visible para cualquier persona con acceso al código fuente del repositorio GitHub Pages. Antes de poner el sistema en producción con un equipo real de deliveristas, se recomienda:
+
+1. Cambiar el valor de `DELIVERY_PIN` por un PIN conocido solo por el negocio.
+2. Considerar mover la validación del PIN al backend (Firebase Functions) para que el PIN no esté expuesto en el cliente.
+</Warning>
+
+## Redes sociales
+
+Los enlaces de redes sociales del negocio se cargan dinámicamente desde Firestore `negocios/{BUSINESS_ID}` y se renderizan en la sección "Encuéntranos" del formulario de pedido:
+
+<CardGroup cols={2}>
+  <Card title="Facebook" icon="facebook">
+    Clase `.sb-facebook` con ícono azul `#1877f2`.
+  </Card>
+  <Card title="Instagram" icon="instagram">
+    Clase `.sb-instagram` con ícono rosa `#e4405f`.
+  </Card>
+  <Card title="TikTok" icon="music">
+    Clase `.sb-tiktok` con ícono rojo `#ff0050`.
+  </Card>
+  <Card title="X (Twitter)" icon="x">
+    Clase `.sb-x` con ícono blanco.
+  </Card>
+  <Card title="YouTube" icon="youtube">
+    Clase `.sb-youtube` con ícono rojo `#ff0000`.
+  </Card>
+  <Card title="Google Maps" icon="map">
+    Clase `.sb-maps` (ancho completo), borde y texto amarillo `var(--y)`. Muestra la dirección del local y enlace al mapa.
+  </Card>
+</CardGroup>
+
+Mientras se cargan los datos de Firestore, se muestran esqueletos animados `.social-skeleton` con efecto shimmer.
+
+## Métricas y ROI
+
+El panel de administración incluye un módulo de métricas con:
+
+- **Pedidos por período**: total de pedidos en el rango de fechas seleccionado.
+- **Ingresos estimados**: suma de los totales de pedidos con estado `Confirmado`.
+- **Rendimiento UGC**: número de envíos, aprobaciones, rechazos y tasa de conversión.
+- **ROI de contenido**: estimado del valor de los posts publicados por los clientes en función del tipo de contenido y plataforma.
+
+<Info>
+Las métricas se calculan en el cliente consultando Firestore directamente. Para volúmenes altos de datos, se recomienda migrar los cálculos agregados a Firebase Functions o usar índices compuestos para optimizar las consultas.
+</Info>
+
+## Configuración Firebase
+
+El proyecto usa Firebase Firestore v11.1.0 con autenticación anónima:
+
+```javascript
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import { getFirestore, collection, addDoc, query, where,
+         getDocs, serverTimestamp, doc, updateDoc, getDoc }
+  from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import { getAuth, signInAnonymously, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+// Proyecto: pedidos-aswa-peru
+const cfg = {
+  projectId: "pedidos-aswa-peru",
+  authDomain: "pedidos-aswa-peru.firebaseapp.com",
+  // ...
+};
+```
+
+Las funciones de Firestore quedan disponibles globalmente en `window.FB` y la base de datos en `window.db` para que el código inline del HTML pueda acceder a ellas.

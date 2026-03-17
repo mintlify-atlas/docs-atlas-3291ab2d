@@ -1,97 +1,85 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "ASWA – Sistema Digital de Pedidos"
+description: "Tradición amazónica con tecnología moderna. La plataforma digital de pedidos para La Rica Chicha."
 ---
 
-## Setting up
-
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Inicio rápido" icon="rocket" href="/quickstart">
+    Configura y despliega tu plataforma de pedidos en minutos.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Sistema de pedidos" icon="cart-shopping" href="/features/ordering">
+    Catálogo interactivo con carrito dinámico y envío a WhatsApp.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Fidelización de clientes" icon="star" href="/features/loyalty">
+    Niveles Bronce, Plata, Oro y Diamante con descuentos automáticos.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Panel de deliveristas" icon="motorcycle" href="/guides/delivery-panel">
+    Autenticación por PIN y confirmación de entrega en tiempo real.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## ¿Qué es ASWA?
 
-Everything you need to create world-class documentation.
+ASWA es una plataforma digital de pedidos diseñada para modernizar la venta de productos tradicionales como la chicha de maíz suave. Desarrollada para **La Rica Chicha** en Tarapoto y Morales, Perú, combina un catálogo móvil interactivo con gestión de pedidos en tiempo real, un programa de fidelización por niveles y herramientas de crecimiento como el sistema UGC (Contenido Generado por Clientes).
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+La arquitectura multi-negocio de ASWA la posiciona como la base de una futura plataforma SaaS para que cualquier pequeño negocio pueda vender online, gestionar delivery y automatizar la fidelización de sus clientes.
 
-## Need inspiration?
+## Características principales
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Catálogo interactivo" icon="basket-shopping">
+    Presentaciones de 2L, 3L y 4L con precios dinámicos y descuentos por nivel de cliente.
+  </Card>
+  <Card title="Delivery inteligente" icon="location-dot">
+    Cálculo automático de costos de envío por distrito: Morales, Tarapoto y Banda de Shilcayo.
+  </Card>
+  <Card title="Integración WhatsApp" icon="whatsapp">
+    Generación automática del mensaje de pedido con todos los detalles para enviar al negocio.
+  </Card>
+  <Card title="Base de datos en tiempo real" icon="database">
+    Firebase Firestore registra cada pedido con estados: Pendiente, Pagado, En reparto, Confirmado.
+  </Card>
+  <Card title="Sistema de referidos" icon="users">
+    Códigos únicos por cliente con descuentos automáticos para referidor y referido.
+  </Card>
+  <Card title="Nota de venta" icon="receipt">
+    Generación automática de comprobante descargable e imprimible tras cada pedido.
+  </Card>
+  <Card title="Contenido generado por clientes" icon="camera">
+    Los clientes suben fotos para ganar bonos. Panel de aprobación y concursos de ranking.
+  </Card>
+  <Card title="GPS en tiempo real" icon="map-location-dot">
+    Captura de ubicación del cliente para precisión en el delivery a domicilio.
+  </Card>
+</CardGroup>
+
+## Tecnologías utilizadas
+
+<CardGroup cols={3}>
+  <Card title="Firebase" icon="fire">
+    Firestore, Authentication, Storage y Cloud Functions como backend completo.
+  </Card>
+  <Card title="HTML5 + JavaScript" icon="js">
+    Frontend vanilla con ES6+ modules sin dependencias de build adicionales.
+  </Card>
+  <Card title="Tailwind CSS" icon="paintbrush">
+    Diseño moderno, responsivo y optimizado para dispositivos móviles.
+  </Card>
+</CardGroup>
+
+## Empezar ahora
+
+<CardGroup cols={2}>
+  <Card title="Guía de inicio rápido" icon="play" href="/quickstart">
+    Sigue los pasos para configurar Firebase y poner en marcha tu plataforma.
+  </Card>
+  <Card title="Configuración Firebase" icon="fire" href="/setup/firebase">
+    Crea tu proyecto Firebase y configura Firestore, Auth y Storage.
+  </Card>
+  <Card title="Variables de entorno" icon="gear" href="/setup/environment">
+    Configura las credenciales y parámetros de tu instalación.
+  </Card>
+  <Card title="Despliegue en GitHub Pages" icon="cloud" href="/setup/deployment">
+    Publica tu plataforma en producción con GitHub Pages.
+  </Card>
+</CardGroup>

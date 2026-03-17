@@ -1,0 +1,215 @@
+---
+title: "Sistema de Pedidos"
+description: "Catálogo de productos, carrito interactivo y flujo completo de pedidos para chicha ASWA."
+---
+
+El sistema de pedidos de ASWA es una SPA mobile-first construida en HTML5 y JavaScript vanilla (ES6+). Los pedidos se registran en Firestore y se coordinan vía WhatsApp.
+
+## Catálogo de productos
+
+ASWA ofrece tres presentaciones de chicha artesanal de maíz amazónico:
+
+| Producto | Tamaño | Precio |
+|---|---|---|
+| Chicha ASWA | 2 Litros | S/ 9.00 |
+| Chicha ASWA | 3 Litros | S/ 13.00 |
+| Chicha ASWA Familiar | 4 Litros | S/ 15.00 |
+
+Cada producto ocupa una tarjeta `.pc` con imagen, nombre, descripción y controles de cantidad. Cuando un producto tiene cantidad mayor a cero, la tarjeta recibe la clase `.pc.on` que activa su borde amarillo.
+
+## Controles de cantidad
+
+Cada tarjeta de producto incluye botones `+` y `−` que llaman a la función `qty(productId, delta)`:
+
+```html
+<button class="qb qminus" onclick="qty('p2l',-1)">−</button>
+<span class="qn" id="q-p2l">0</span>
+<button class="qb qplus"  onclick="qty('p2l',+1)">+</button>
+```
+
+Los IDs de producto son `p2l`, `p3l` y `p4l` para las presentaciones de 2, 3 y 4 litros respectivamente.
+
+## Clase Cart
+
+El carrito persiste en `localStorage` a través de la clase `Cart`:
+
+```javascript
+class Cart {
+  constructor() { this.items = []; }
+  addItem(item) { this.items.push(item); this.save(); }
+  removeItem(itemId) { this.items = this.items.filter(item => item.id !== itemId); this.save(); }
+  save() { localStorage.setItem('cart', JSON.stringify(this.items)); }
+  load() { this.items = JSON.parse(localStorage.getItem('cart')) || []; }
+}
+```
+
+## Barra flotante de total
+
+Cuando hay al menos un producto en el carrito, aparece la barra flotante `.fbar` sobre la navegación inferior. Muestra el total en `.pbig` con tipografía Bebas Neue y el botón "CONTINUAR →" que abre el modal de resumen.
+
+```html
+<div class="fbar" id="fbarPedir">
+  <div class="fin">
+    <div>
+      <div class="plbl">Total a pagar</div>
+      <div class="pold" id="pold"></div>  <!-- precio tachado si hay descuento -->
+      <div class="pbig" id="pbig">S/ 0.00</div>
+    </div>
+    <button class="bcont" onclick="abrirResumen()">CONTINUAR →</button>
+  </div>
+</div>
+```
+
+### Descuentos activos
+
+Cuando un cliente tiene descuento por nivel de fidelización, el precio original aparece tachado en `.pold` (clase CSS `text-decoration: line-through`) y el precio con descuento se muestra en `.pbig`. En las tarjetas de producto, el precio original aparece en el elemento `.po` con `text-decoration: line-through`.
+
+## Formulario de datos del cliente
+
+Antes de confirmar el pedido, el cliente completa sus datos de entrega:
+
+<CardGroup cols={2}>
+  <Card title="Teléfono" icon="phone">
+    Campo `#telefono` (tel, máx. 9 dígitos). Al escribir el número se busca automáticamente al cliente en Firestore para mostrar su banner de fidelización.
+  </Card>
+  <Card title="Nombre" icon="user">
+    Campo `#nombre` con autocompletado `name`. Se precarga si el cliente ya existe en la base de datos.
+  </Card>
+  <Card title="Dirección" icon="map-pin">
+    Campo `#direccion` (street-address). El cliente puede escribirla manualmente o capturarla con GPS.
+  </Card>
+  <Card title="Código referido" icon="gift">
+    Campo `#codigoUsado` (máx. 13 caracteres, formato `ASWA-XXXXXXXX`). Opcional. Se valida en tiempo real contra Firestore.
+  </Card>
+</CardGroup>
+
+### Selector de zona / distrito
+
+El selector `#zona` calcula el costo de delivery al cambiar de opción llamando a `calcTotal()`:
+
+```html
+<select id="zona" class="inp" onchange="calcTotal()">
+  <option value="3">Morales — S/ 3.00</option>
+  <option value="4">Tarapoto — S/ 4.00</option>
+  <option value="5">Banda de Shilcayo — S/ 5.00</option>
+  <option value="0">Recojo en local — Gratis</option>
+  <option value="10">A nivel nacional — S/ 10.00</option>
+</select>
+```
+
+## Métodos de pago
+
+El cliente elige entre cuatro métodos mediante las tarjetas `.popt`. La selección activa resalta con la clase `.popt.on`:
+
+<CardGroup cols={2}>
+  <Card title="Efectivo" icon="banknote">
+    Muestra un campo para ingresar el monto con el que pagará, y calcula el vuelto en tiempo real (`calcVuelto()`).
+  </Card>
+  <Card title="Yape" icon="smartphone">
+    Despliega el elemento `.ybox` con el QR del negocio y el número +51 947 999 736 para escanear o transferir.
+  </Card>
+  <Card title="Plin" icon="credit-card">
+    Muestra el mismo bloque `.ybox` adaptado para Plin.
+  </Card>
+  <Card title="Transferencia" icon="building-2">
+    Muestra el bloque `.ybox` con los datos bancarios para transferencia.
+  </Card>
+</CardGroup>
+
+### QR Yape
+
+Al seleccionar Yape, el elemento `.ybox` recibe la clase `.on` y queda visible:
+
+```html
+<div class="ybox" id="yapeBox">
+  <div class="ybox-tag" id="yboxTag">📱 YAPE</div>
+  <img src="yape del negocio.jpg" alt="QR Pago ASWA" id="yboxImg">
+  <div class="ynum">+51 947 999 736</div>
+  <p id="yboxTxt">Escanea el QR o transfiere al número de arriba</p>
+</div>
+```
+
+## Flujo de confirmación del pedido
+
+<Steps>
+  <Step title="Seleccionar productos">
+    El cliente usa los botones `+` / `−` en las tarjetas de producto. La barra `.fbar` aparece al tener al menos un producto.
+  </Step>
+  <Step title="Completar datos">
+    El cliente ingresa teléfono, nombre, dirección, zona y método de pago. Si tiene un código referido, lo escribe en `#codigoUsado`.
+  </Step>
+  <Step title="Revisar resumen">
+    Al pulsar "CONTINUAR →", se abre el modal `.ov` con id `mResumen`. Muestra la lista de productos, descuentos aplicados y el total final.
+  </Step>
+  <Step title="Enviar pedido por WhatsApp">
+    El botón "ENVIAR PEDIDO POR WHATSAPP" llama a `enviarPedido()`, que registra el pedido en Firestore (`pedidos` collection) y abre WhatsApp con el mensaje pre-armado.
+  </Step>
+  <Step title="Pantalla de éxito">
+    Se muestra la pantalla `.succ` con el código de pedido en `.scod`. El código tiene formato morado con fondo translúcido.
+  </Step>
+</Steps>
+
+## Integración WhatsApp
+
+Todos los pedidos se envían al teléfono del negocio mediante la API de WhatsApp Web:
+
+```javascript
+function sendWhatsAppMessage(phone, message) {
+  const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
+  window.open(url, '_blank');
+}
+```
+
+Los números de WhatsApp del negocio son `WA1 = "51955273229"` y `WA2 = "51986445531"`. Se cargan desde Firestore al iniciar la app y pueden sobreescribirse desde la configuración del negocio.
+
+<Note>
+La `apiKey` de Firebase está expuesta en el cliente intencionalmente — es pública por diseño de Google/Firebase. La seguridad real se implementa mediante Firestore Security Rules y la restricción de dominios autorizados en Google Cloud Console.
+</Note>
+
+## Registro en Firestore
+
+Cada pedido confirmado se guarda en la colección `pedidos` con los siguientes campos principales:
+
+```javascript
+await window.FB.addDoc(
+  window.FB.collection(db, 'pedidos'),
+  {
+    nombre,
+    telefono,
+    direccion,
+    zona,
+    productos,      // array de { id, nombre, qty, precio }
+    total,
+    delivery,
+    pago,           // 'Efectivo' | 'Yape' | 'Plin' | 'Transferencia'
+    estado: 'Pendiente',
+    codigoUsado,
+    timestamp: serverTimestamp()
+  }
+);
+```
+
+## Nota de venta
+
+Tras confirmar el pedido, se genera automáticamente una nota de venta en el modal `.nota-modal`. Incluye logo del negocio, datos del cliente, tabla de productos con cantidades y subtotales, costo de delivery, total y código de pedido.
+
+<CardGroup cols={2}>
+  <Card title="Descargar" icon="download">
+    El botón `.nota-btn-dl` (fondo amarillo) permite guardar la nota como imagen.
+  </Card>
+  <Card title="Imprimir" icon="printer">
+    El botón `.nota-btn-pr` (fondo azul `#1e3a8a`) abre el diálogo de impresión del navegador.
+  </Card>
+</CardGroup>
+
+La nota muestra el nivel de fidelización del cliente con el badge `.nota-nivel-badge` en los colores correspondientes al tier (`.nnb-bronce`, `.nnb-plata`, `.nnb-oro`, `.nnb-diamante`).
+
+## Pantalla de éxito
+
+Al completar el pedido, la pantalla `.succ` cubre toda la pantalla con:
+
+- Ícono animado con efecto `pop`
+- Título en tipografía Bebas Neue color amarillo (`.sttl`)
+- Subtítulo con instrucciones (`.ssub`)
+- Código de pedido en morado (`.scod`)
+- Botón "Nuevo pedido" (`.bnvo`) que reinicia el formulario

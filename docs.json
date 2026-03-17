@@ -1,122 +1,89 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "ASWA – Sistema Digital de Pedidos",
+  "theme": "almond",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#facc15",
+    "light": "#fde047",
+    "dark": "#c27c00"
   },
   "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/jsangama/aswa"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/jsangama/aswa"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentación",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Introducción",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Funcionalidades",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "features/ordering",
+              "features/delivery",
+              "features/loyalty",
+              "features/ugc",
+              "features/admin"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Configuración",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "setup/firebase",
+              "setup/environment",
+              "setup/deployment"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Arquitectura",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "architecture/overview",
+              "architecture/firestore-schema",
+              "architecture/multi-business"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Guías",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Para Negocios",
             "pages": [
-              "api-reference/introduction"
+              "guides/getting-started",
+              "guides/managing-orders",
+              "guides/loyalty-program",
+              "guides/ugc-moderation"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Para Deliveristas",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "guides/delivery-panel",
+              "guides/confirming-delivery"
+            ]
+          },
+          {
+            "group": "Pagos",
+            "pages": [
+              "guides/payment-methods",
+              "guides/yape-integration"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

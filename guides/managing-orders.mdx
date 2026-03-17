@@ -1,0 +1,181 @@
+---
+title: "Gestión de Pedidos"
+description: "Cómo recibir, consultar, actualizar y cerrar pedidos usando Firestore Console y el panel de deliveristas."
+---
+
+Todos los pedidos de ASWA se registran en Firebase Firestore. No existe un panel de administración web dedicado — la gestión se realiza directamente en la consola de Firebase, combinada con coordinación por WhatsApp.
+
+## Cómo llegan los pedidos
+
+El flujo completo de un pedido es:
+
+<Steps>
+  <Step title="Cliente llena el formulario">
+    El cliente selecciona productos, ingresa sus datos (nombre, teléfono, dirección, zona) y elige método de pago en la app.
+  </Step>
+  <Step title="Pedido se envía por WhatsApp">
+    Al tocar "ENVIAR PEDIDO POR WHATSAPP", la app abre WhatsApp con un mensaje pre-formateado que incluye todos los detalles del pedido dirigido al número del negocio.
+  </Step>
+  <Step title="Pedido se registra en Firestore">
+    Simultáneamente, la app guarda el pedido en la colección `pedidos` de Firestore con estado inicial `Pendiente`.
+  </Step>
+  <Step title="Negocio recibe y procesa">
+    El negocio recibe el mensaje de WhatsApp, confirma el pago (especialmente para Yape/Transferencia) y prepara el pedido.
+  </Step>
+</Steps>
+
+---
+
+## Estructura del documento de pedido
+
+Cada pedido en Firestore tiene la siguiente estructura:
+
+```json
+{
+  "businessId":  "aswa001",
+  "cliente":     "María García",
+  "telefono":    "987654321",
+  "direccion":   "Jr. Las Flores 123, Ref. frente al parque",
+  "distrito":    "Morales — S/ 3.00",
+  "productos":   "2x Chicha ASWA 2L, 1x Chicha ASWA Familiar 4L",
+  "total":       "S/ 33.00",
+  "delivery":    3,
+  "metodoPago":  "Yape",
+  "estado":      "Pendiente",
+  "timestamp":   "<Firestore ServerTimestamp>",
+  "codigoUsado": "ASWA-AB12CD34"
+}
+```
+
+| Campo | Descripción |
+|---|---|
+| `businessId` | Identificador del negocio. Filtra los pedidos por negocio en arquitectura multi-tenant. |
+| `cliente` | Nombre completo ingresado por el cliente. |
+| `telefono` | Número de teléfono del cliente (9 dígitos). |
+| `direccion` | Dirección de entrega escrita manualmente o capturada por GPS. |
+| `distrito` | Zona seleccionada, incluye el precio de delivery como texto. |
+| `productos` | Lista de productos con cantidades como string de texto. |
+| `total` | Total a pagar incluyendo delivery, formato `S/ X.XX`. |
+| `delivery` | Tarifa de delivery como número (ej. `3` para Morales). |
+| `metodoPago` | `Efectivo`, `Yape`, `Plin` o `Transferencia`. |
+| `estado` | Estado del pedido. Ver ciclo de vida abajo. |
+| `timestamp` | Marca de tiempo del servidor al crear el pedido. |
+| `codigoUsado` | Código de referido aplicado (si hubo). Campo opcional. |
+
+---
+
+## Ciclo de vida de un pedido
+
+```
+Pendiente → Pagado → En reparto → Confirmado
+```
+
+| Estado | Significado |
+|---|---|
+| `Pendiente` | Pedido recibido, pendiente de confirmación de pago. |
+| `Pagado` | Pago verificado. El negocio puede preparar el pedido. |
+| `En reparto` | El deliverista recibió el pedido y está en camino. |
+| `Confirmado` | El deliverista confirmó la entrega desde el panel. La Nota de Venta puede generarse. |
+
+---
+
+## Consultar pedidos en Firestore Console
+
+<Steps>
+  <Step title="Abre Firebase Console">
+    Ve a [console.firebase.google.com](https://console.firebase.google.com) e ingresa con tu cuenta de Google.
+  </Step>
+  <Step title="Selecciona tu proyecto">
+    Haz clic en el proyecto de tu negocio (el mismo `projectId` configurado en el HTML).
+  </Step>
+  <Step title="Abre Firestore Database">
+    En el menú lateral, ve a **Compilación → Firestore Database**.
+  </Step>
+  <Step title="Navega a la colección pedidos">
+    Haz clic en la colección `pedidos` en el panel izquierdo. Verás todos los documentos listados por ID.
+  </Step>
+  <Step title="Filtra por negocio y estado">
+    Usa el botón **Filtrar** para agregar condiciones:
+    - Campo: `businessId` — Operador: `==` — Valor: tu `BUSINESS_ID`
+    - Campo: `estado` — Operador: `==` — Valor: `Pendiente` (o el estado que necesites ver)
+  </Step>
+</Steps>
+
+<Tip>
+  Para operaciones de alto volumen, considera crear un índice compuesto en Firestore para (`businessId`, `estado`, `timestamp`) para que las consultas filtradas sean rápidas.
+</Tip>
+
+---
+
+## Actualizar el estado de un pedido manualmente
+
+<Steps>
+  <Step title="Abre el documento del pedido">
+    En la colección `pedidos`, haz clic sobre el ID del pedido que quieres actualizar.
+  </Step>
+  <Step title="Edita el campo estado">
+    Localiza el campo `estado` en el panel derecho. Haz clic en el ícono de lápiz que aparece al pasar el cursor sobre el valor.
+  </Step>
+  <Step title="Escribe el nuevo estado">
+    Ingresa el nuevo valor: `Pagado`, `En reparto`, o `Confirmado` (respeta mayúsculas y espacios exactamente).
+  </Step>
+  <Step title="Guarda el cambio">
+    Haz clic en **Actualizar**. El cambio es inmediato.
+  </Step>
+</Steps>
+
+<Warning>
+  El estado `Confirmado` normalmente lo actualiza el deliverista desde el Panel Deliverista, no manualmente. Usarlo manualmente desde Firestore Console omite el proceso de verificación en dos pasos (deliverista + cliente) y puede generar inconsistencias en el historial del cliente de fidelización.
+</Warning>
+
+---
+
+## Nota de Venta
+
+Cuando se confirma una entrega, la app genera automáticamente una **Nota de Venta** descargable e imprimible. La nota incluye:
+
+- Logo y datos del negocio
+- Número de nota único
+- Fecha y hora
+- Datos completos del cliente
+- Nivel de fidelización del cliente y código de referido
+- Tabla de productos con cantidades, precios unitarios y subtotales
+- Tarifa de delivery
+- Total a pagar
+
+La nota se puede **descargar como imagen** (botón amarillo) o **imprimir** (botón azul oscuro) directamente desde la app del cliente.
+
+---
+
+## Coordinación con deliveristas por WhatsApp
+
+El flujo de coordinación recomendado es:
+
+1. El negocio recibe el pedido por WhatsApp del cliente.
+2. El negocio verifica el pago (si es Yape o Transferencia).
+3. El negocio envía al deliverista por WhatsApp:
+   - Nombre del cliente
+   - Dirección de entrega
+   - Número de teléfono del cliente (para buscar el pedido en el panel)
+   - Total a cobrar (si es Efectivo)
+4. El deliverista completa la entrega y confirma desde el [Panel Deliverista](/guides/delivery-panel).
+
+<Tip>
+  Agrega a todos tus deliveristas a un grupo de WhatsApp del negocio para coordinar pedidos rápidamente y mantener visibilidad de las entregas en curso.
+</Tip>
+
+---
+
+## Preguntas frecuentes
+
+<Accordion title="¿Cómo sé si el cliente realmente pagó por Yape?">
+  El cliente debe enviar una captura de pantalla de la confirmación de Yape dentro del mensaje de WhatsApp del pedido (la instrucción está en la sección de pago de la app). El negocio verifica manualmente en su app de Yape que el monto recibido coincida con el total del pedido antes de enviarlo a delivery.
+</Accordion>
+
+<Accordion title="¿Qué pasa si el pedido ya fue confirmado pero el estado en Firestore dice Pendiente?">
+  El Panel Deliverista actualiza el estado a `Confirmado` directamente en Firestore. Si el estado sigue en `Pendiente` después de que el deliverista confirmó, puede ser un problema de conectividad. El deliverista puede intentar confirmar nuevamente — la app mostrará una advertencia si el pedido ya fue confirmado previamente.
+</Accordion>
+
+<Accordion title="¿Puedo tener más de un negocio en el mismo proyecto de Firebase?">
+  Sí. Cada negocio tiene su propio `BUSINESS_ID`. Los pedidos, clientes y configuraciones están separados por este campo. Puedes desplegarlo en subdominios distintos de GitHub Pages o rutas diferentes, cada uno apuntando a su `BUSINESS_ID` correspondiente.
+</Accordion>

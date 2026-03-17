@@ -1,0 +1,221 @@
+---
+title: "Sistema de Fidelización"
+description: "Niveles de cliente, descuentos progresivos, referidos y programa de puntos para chicha ASWA."
+---
+
+ASWA cuenta con un sistema de fidelización en cuatro niveles que recompensa a los clientes recurrentes con descuentos y beneficios exclusivos. Los datos se almacenan en Firestore `clientes` indexados por número de teléfono.
+
+## Niveles de fidelización
+
+Cada cliente avanza automáticamente de nivel según la cantidad de pedidos acumulados:
+
+| Nivel | Pedidos requeridos | Descuento | Emoji |
+|---|---|---|---|
+| Bronce | 0 – 4 pedidos | 0% (bienvenida) | 🥉 |
+| Plata | 5 – 9 pedidos | 10% | 🥈 |
+| Oro | 10 – 19 pedidos | 15% | 🥇 |
+| Diamante | 20+ pedidos | 20% | 💎 |
+
+### Colores y gradientes de cada nivel
+
+Cada nivel tiene su propio gradiente de fondo aplicado mediante clases CSS al elemento `.cban-head`:
+
+<Tabs>
+  <Tab title="Bronce">
+    ```css
+    .nivel-bronce {
+      background: linear-gradient(135deg, #92400e, #b45309);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(180, 83, 9, .3);
+    }
+    ```
+    Código de cliente en color `#d97706` (clase `.cref-cod.nivel-bronce-cod`).
+  </Tab>
+  <Tab title="Plata">
+    ```css
+    .nivel-plata {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, .3);
+    }
+    ```
+    Código de cliente en color `#3b82f6` (clase `.cref-cod.nivel-plata-cod`).
+  </Tab>
+  <Tab title="Oro">
+    ```css
+    .nivel-oro {
+      background: linear-gradient(135deg, #92400e, #d97706);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(217, 119, 6, .35);
+    }
+    ```
+    Código de cliente en color `#f59e0b` (clase `.cref-cod.nivel-oro-cod`).
+  </Tab>
+  <Tab title="Diamante">
+    ```css
+    .nivel-diamante {
+      background: linear-gradient(135deg, #4c1d95, #7c3aed);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(124, 58, 237, .35);
+    }
+    ```
+    Código de cliente en color `#a78bfa` (clase `.cref-cod.nivel-diamante-cod`).
+  </Tab>
+</Tabs>
+
+## Banner de cliente
+
+Cuando el sistema reconoce el número de teléfono de un cliente, aparece el banner `.cban` con la clase `.cban.on` en el formulario de pedido. El banner muestra:
+
+```html
+<div class="cban" id="cban">
+  <!-- Cabecera con gradiente del nivel -->
+  <div class="cban-head nivel-bronce" id="cbanHead">
+    <div class="cban-emo" id="cbanEmo">🥉</div>
+    <div>
+      <div class="cban-nom" id="bnNom">¡Hola!</div>
+      <div class="cban-sub" id="bnDesc"></div>
+    </div>
+    <div class="cban-pill" id="bnNivel">BRONCE</div>
+  </div>
+
+  <!-- Barra de progreso al siguiente nivel -->
+  <div class="cban-prog-wrap" id="cbanProgWrap">
+    <div class="cban-prog-label">
+      <span id="cbanProgLabel">Progreso al siguiente nivel</span>
+      <span id="cbanProgNum"></span>
+    </div>
+    <div class="cban-prog-bar">
+      <div class="cban-prog-fill" id="cbanFill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Tags de descuentos y alertas -->
+  <div class="cban-body" id="cbanTags"></div>
+
+  <!-- Código referido inline -->
+  <div class="cban-ref" id="cbanRef">
+    <div class="cref-label">🎁 Tu código para amigos</div>
+    <div class="cref-row">
+      <span class="cref-cod" id="cbanCod">—</span>
+      <button class="cref-copy" onclick="copiarCodBanner()">Copiar</button>
+      <button class="cref-share" onclick="abrirRef()">Compartir 💛</button>
+    </div>
+  </div>
+</div>
+```
+
+### Tags de estado del banner
+
+El contenedor `.cban-body` muestra chips `.cban-tag` con información sobre descuentos activos y advertencias de vencimiento:
+
+<CardGroup cols={2}>
+  <Card title="Tag verde (.cban-tag.ok)" icon="check-circle">
+    Fondo `rgba(34,197,94,.25)`, texto `#86efac`. Indica un descuento activo o beneficio disponible.
+  </Card>
+  <Card title="Tag rojo (.cban-tag.warn)" icon="alert-triangle">
+    Fondo `rgba(239,68,68,.3)`, texto `#fca5a5`. Indica vencimiento próximo de un descuento o beneficio.
+  </Card>
+</CardGroup>
+
+### Barra de progreso
+
+El elemento `.cban-prog-fill` muestra visualmente el avance hacia el siguiente nivel mediante su propiedad `width` (0%–100%). La transición usa `cubic-bezier(.22,1,.36,1)` para una animación suave de 0.6s.
+
+## Clase LoyaltySystem
+
+La lógica de puntos se gestiona con la clase `LoyaltySystem`:
+
+```javascript
+class LoyaltySystem {
+  constructor(userId) {
+    this.userId = userId;
+    this.points = 0;
+  }
+
+  addPoints(points) {
+    this.points += points;
+    this.updateDatabase();
+  }
+
+  updateDatabase() {
+    firebase.database().ref('loyalty/' + this.userId).set({
+      points: this.points
+    });
+  }
+}
+```
+
+Los datos de fidelización completos (nivel, pedidos, descuentos, fecha de vencimiento) se almacenan en Firestore `clientes` y se recuperan por número de teléfono al iniciar el formulario de pedido.
+
+## Sistema de referidos
+
+Cada cliente tiene un código único de referido con formato `ASWA-XXXXXXXX` donde los 8 últimos caracteres son alfanuméricos en mayúsculas.
+
+### Botón "Refiere y Gana"
+
+El botón `.btn-ref` aparece en el header cuando el sistema reconoce al cliente (clase `.btn-ref.on`). Al pulsarlo llama a `abrirRef()` que abre el modal de referidos `#mRef`:
+
+```html
+<button class="btn-ref" id="btnRef" onclick="abrirRef()">
+  Refiere y Gana
+</button>
+```
+
+### Modal de referidos
+
+El modal `#mRef` muestra:
+
+1. La tabla de niveles con los descuentos de cada uno.
+2. El código personal del cliente en `.ctxt` (tipografía Bebas Neue, 32px).
+3. Botón "Copiar" que usa `copiarCod()` para copiar al portapapeles.
+4. Botón "Enviar a mis amigos" que llama a `compartirCod()` y abre WhatsApp con el código.
+
+```html
+<!-- Tabla de niveles en el modal -->
+<div class="niveles-tabla">
+  <div class="nrow" id="nrow-bronce">
+    <span class="nbadge bronce">🥉 BRONCE</span>
+    <span class="nped">0 – 4 pedidos</span>
+    <span class="ndisc">0%</span>
+  </div>
+  <div class="nrow" id="nrow-plata">
+    <span class="nbadge plata">🥈 PLATA</span>
+    <span class="nped">5 – 9 pedidos</span>
+    <span class="ndisc">10%</span>
+  </div>
+  <div class="nrow" id="nrow-oro">
+    <span class="nbadge oro">🥇 ORO</span>
+    <span class="nped">10 – 19 pedidos</span>
+    <span class="ndisc">15%</span>
+  </div>
+  <div class="nrow" id="nrow-diamante">
+    <span class="nbadge diamante">💎 DIAMANTE</span>
+    <span class="nped">20+ pedidos</span>
+    <span class="ndisc">20%</span>
+  </div>
+</div>
+```
+
+El nivel activo del cliente recibe la clase `.nrow.active` que lo resalta con fondo `rgba(250,204,21,.07)`.
+
+### Código referido en el banner
+
+Además del modal, el código aparece directamente en la sección `.cban-ref` del banner del cliente, con botones de copia rápida y compartir sin necesidad de abrir el modal.
+
+<Tip>
+Si un nuevo cliente ingresa un código referido en el campo `#codigoUsado` durante su primer pedido, el sistema aplica el descuento de bienvenida y notifica al propietario del código que obtuvo un referido exitoso.
+</Tip>
+
+## Badges de nivel
+
+Los badges `.nbadge` usan estilos diferenciados para cada nivel:
+
+| Clase | Fondo | Texto |
+|---|---|---|
+| `.nbadge.bronce` | `#451a03` | `#fed7aa` |
+| `.nbadge.plata` | `#1e293b` | `#bfdbfe` |
+| `.nbadge.oro` | `#422006` | `#facc15` |
+| `.nbadge.diamante` | Gradiente `#312e81→#4c1d95` | `#c4b5fd` |
+
+En la nota de venta el nivel aparece como `.nota-nivel-badge` en su variante de fondo claro (`.nnb-bronce`, `.nnb-plata`, `.nnb-oro`, `.nnb-diamante`) para destacar sobre el fondo blanco del documento.

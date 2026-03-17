@@ -1,0 +1,171 @@
+---
+title: "Programa de Fidelización"
+description: "Cómo funciona el sistema de niveles, descuentos, códigos de referido y beneficios para clientes frecuentes de ASWA."
+---
+
+El programa de fidelización de ASWA reconoce a los clientes recurrentes con niveles de membresía, descuentos automáticos y un sistema de referidos que incentiva el crecimiento boca a boca.
+
+## Niveles de cliente
+
+Cada cliente comienza en Bronce y sube de nivel automáticamente según su número de pedidos confirmados:
+
+<CardGroup cols={2}>
+  <Card title="🥉 Bronce" icon="medal">
+    **0 a 4 pedidos** — Nivel inicial. Sin descuento activo. El cliente puede ver su código de referido y está construyendo su historial.
+  </Card>
+  <Card title="🥈 Plata" icon="medal">
+    **5 a 9 pedidos** — Descuento del **10%** en cada pedido. El banner de bienvenida cambia a gradiente azul.
+  </Card>
+  <Card title="🥇 Oro" icon="medal">
+    **10 a 19 pedidos** — Descuento del **15%**. El banner muestra gradiente dorado. Clientes leales y recurrentes.
+  </Card>
+  <Card title="💎 Diamante" icon="gem">
+    **20+ pedidos** — Descuento del **20%**. Gradiente púrpura. El nivel más alto, para los clientes más fieles.
+  </Card>
+</CardGroup>
+
+<Note>
+  Los umbrales de pedidos por nivel están definidos en el código JavaScript del HTML. Para modificarlos, busca la función que evalúa el nivel del cliente en `index.html`. Los valores actuales reflejan la tabla del modal de referidos: `nrow-bronce` (0–4), `nrow-plata` (5–9), `nrow-oro` (10–19), `nrow-diamante` (20+).
+</Note>
+
+---
+
+## Colores e identidad visual por nivel
+
+Cada nivel tiene un gradiente de fondo y un estilo de código de referido distintos:
+
+| Nivel | Clase CSS | Gradiente | Color del código |
+|---|---|---|---|
+| Bronce | `.nivel-bronce` | `#92400e → #b45309` (marrón) | `#d97706` |
+| Plata | `.nivel-plata` | `#1e3a8a → #2563eb` (azul) | `#3b82f6` |
+| Oro | `.nivel-oro` | `#92400e → #d97706` (dorado) | `#f59e0b` |
+| Diamante | `.nivel-diamante` | `#4c1d95 → #7c3aed` (púrpura) | `#a78bfa` |
+
+---
+
+## Banner de cliente reconocido (`.cban`)
+
+Cuando un cliente ingresa su número de teléfono y ya existe en Firestore, aparece el banner `.cban` con:
+
+- **Cabecera** (`.cban-head`): emoji del nivel, nombre del cliente, descripción y badge de nivel.
+- **Barra de progreso** (`.cban-prog-wrap`): muestra el avance hacia el siguiente nivel.
+- **Tags de beneficios** (`.cban-body`): descuentos activos y alertas de vencimiento.
+- **Sección de código referido** (`.cban-ref`): código personal del cliente con botones de copiar y compartir.
+
+### Tags de beneficio
+
+Los tags en `.cban-body` pueden ser de dos tipos:
+
+- `.cban-tag.ok` (verde) — Beneficio activo. Ejemplo: `10% descuento activo`.
+- `.cban-tag.warn` (rojo) — Beneficio próximo a vencer. Ejemplo: `⚠️ Descuento vence en 3 días`.
+
+---
+
+## Barra de progreso al siguiente nivel
+
+La barra `.cban-prog-fill` muestra el porcentaje de avance hacia el siguiente nivel. Su ancho se establece dinámicamente en JavaScript con `style="width: XX%"`.
+
+**Ejemplo**: Un cliente con 7 pedidos está en Plata (5–9). Progreso hacia Oro: `(7-5)/(10-5) = 40%`. La etiqueta mostraría "2 pedidos para ORO".
+
+---
+
+## Sistema de códigos de referido
+
+Cada cliente registrado en Firestore tiene un código de referido único con el formato `ASWA-XXXXXXXX` (8 caracteres alfanuméricos generados automáticamente).
+
+### Dónde aparece el código
+
+- En el banner `.cban`, dentro de `.cban-ref` → elemento `#cbanCod`.
+- En el modal "Refiere y Gana" → elemento `#codModal`.
+- En la Nota de Venta, en el bloque `.nota-cod-box`.
+
+### Botón "Refiere y Gana"
+
+En el header, el botón `#btnRef` (clase `.btn-ref`) aparece en morado una vez que la app detecta al cliente. Al tocarlo, abre el modal de referidos (`#mRef`) que muestra:
+
+1. La tabla completa de niveles con sus descuentos.
+2. El código personal del cliente en grande.
+3. Un botón "COPIAR MI CÓDIGO" para copiar al portapapeles.
+4. Un botón verde para compartir por WhatsApp con un mensaje pre-formateado.
+
+### Flujo del referido
+
+<Steps>
+  <Step title="Cliente A comparte su código">
+    El cliente A copia o comparte su código `ASWA-AB12CD34` por WhatsApp o cualquier medio.
+  </Step>
+  <Step title="Cliente B ingresa el código al pedir">
+    Al hacer un pedido, el Cliente B escribe el código en el campo "Código referido (opcional)" del formulario.
+  </Step>
+  <Step title="Validación automática">
+    La app busca el código en Firestore. Si es válido, muestra una confirmación en el campo (`#rst`) y aplica el beneficio correspondiente al pedido.
+  </Step>
+  <Step title="Beneficio registrado">
+    El pedido se guarda con el campo `codigoUsado` en Firestore, permitiendo rastrear la efectividad del programa de referidos.
+  </Step>
+</Steps>
+
+---
+
+## Gestión de datos de fidelización en Firestore
+
+Los datos de cada cliente se almacenan en la colección `clientes` de Firestore. Estructura típica de un documento:
+
+```json
+{
+  "businessId":  "aswa001",
+  "nombre":      "María García",
+  "telefono":    "987654321",
+  "pedidos":     7,
+  "nivel":       "plata",
+  "codigo":      "ASWA-AB12CD34",
+  "descuento":   10,
+  "vencimiento": "<Timestamp>",
+  "creado":      "<Timestamp>"
+}
+```
+
+### Operaciones comunes en Firestore Console
+
+**Ver el nivel de un cliente específico:**
+1. Ve a Firestore → colección `clientes`.
+2. Filtra por `telefono == "9XXXXXXXX"`.
+
+**Ajustar manualmente el contador de pedidos:**
+1. Abre el documento del cliente.
+2. Edita el campo `pedidos` con el número correcto.
+3. Si cambias el nivel de pedidos, actualiza también el campo `nivel` con el valor correspondiente: `bronce`, `plata`, `oro`, o `diamante` (en minúsculas).
+
+**Revocar o ajustar un beneficio:**
+1. Modifica el campo `descuento` (número del 0 al 20).
+2. Modifica el campo `vencimiento` si necesitas extender o acortar la vigencia del beneficio.
+
+<Warning>
+  Editar `pedidos` y `nivel` manualmente puede crear inconsistencias si el código espera que el nivel se derive del número de pedidos. Editar ambos campos en la misma operación garantiza consistencia.
+</Warning>
+
+---
+
+## Alertas de vencimiento de beneficios
+
+Si un beneficio tiene fecha de vencimiento próxima, la app muestra un tag rojo `.cban-tag.warn` en el banner. También en el modal de referidos aparece `#refVencAlert` con el texto del vencimiento.
+
+Para gestionar vencimientos:
+- Establece o actualiza el campo `vencimiento` en el documento del cliente en Firestore.
+- Usa un Timestamp de Firestore (no un string) para que el cálculo de días restantes funcione correctamente.
+
+---
+
+## Preguntas frecuentes
+
+<Accordion title="¿Los descuentos se aplican automáticamente o el cliente debe hacer algo?">
+  El descuento se aplica automáticamente cuando la app reconoce al cliente por su número de teléfono. El precio con descuento aparece en el resumen del pedido antes de enviarlo por WhatsApp, y se muestra el precio original tachado junto al precio final.
+</Accordion>
+
+<Accordion title="¿Cómo modificar los umbrales de nivel en el código?">
+  Los umbrales están en la lógica JavaScript de `index.html`. Busca la función que asigna el nivel según el número de pedidos — normalmente una serie de `if/else` que compara `data.pedidos` contra valores numéricos como 5, 10, 20. Cambia esos valores numéricos según las reglas de tu negocio.
+</Accordion>
+
+<Accordion title="¿Un cliente puede tener múltiples códigos de referido?">
+  No. El sistema asigna un único código por cliente (`telefono`). Si el mismo teléfono pide de nuevo, el sistema recupera el mismo código del documento existente en Firestore.
+</Accordion>

@@ -1,0 +1,140 @@
+---
+title: "Configuración de Firebase"
+description: "Guía paso a paso para crear y configurar un proyecto Firebase para ASWA."
+---
+
+ASWA usa Firebase como su backend completo: Firestore para la base de datos, Authentication para sesiones anónimas, y Storage para fotos UGC. Sigue estos pasos para configurar tu propio proyecto.
+
+<Steps>
+
+<Step title="Crear un proyecto Firebase">
+
+1. Ve a [console.firebase.google.com](https://console.firebase.google.com)
+2. Haz clic en **Add project**
+3. Nombra tu proyecto (por ejemplo, `pedidos-aswa-yourname`)
+4. Puedes deshabilitar Google Analytics — no es necesario para desarrollo
+5. Haz clic en **Create project** y espera a que finalice
+
+</Step>
+
+<Step title="Habilitar Firestore Database">
+
+1. En la consola de Firebase, ve a **Build → Firestore Database**
+2. Haz clic en **Create database**
+3. Elige el modo de inicio:
+   - **Test mode** — sin restricciones, válido para desarrollo (expira en 30 días)
+   - **Production mode** — acceso bloqueado por defecto, configura reglas manualmente
+4. Selecciona una región:
+   - `nam5 (us-central)` — opción por defecto, buena latencia global
+   - `southamerica-east1` — São Paulo, recomendada para negocios en Perú y Latinoamérica
+5. Haz clic en **Enable**
+
+</Step>
+
+<Step title="Habilitar Authentication">
+
+1. Ve a **Build → Authentication → Get started**
+2. En la pestaña **Sign-in method**, haz clic en **Anonymous**
+3. Activa el interruptor **Enable** y guarda
+
+El inicio de sesión anónimo permite que los clientes realicen pedidos sin crear una cuenta. Firebase asigna un UID único a cada sesión, que se usa para asociar pedidos y puntos de lealtad al cliente.
+
+</Step>
+
+<Step title="Habilitar Storage">
+
+1. Ve a **Build → Storage → Get started**
+2. Acepta las reglas por defecto (puedes ajustarlas después)
+3. Selecciona la misma región que elegiste para Firestore
+4. Haz clic en **Done**
+
+Storage se usa para almacenar las fotos enviadas por clientes en el flujo UGC (User Generated Content).
+
+</Step>
+
+<Step title="Obtener la configuración de la Web App">
+
+1. Haz clic en el ícono de engranaje ⚙️ → **Project Settings**
+2. En la sección **Your apps**, haz clic en **Add app** y selecciona **Web** (`</>`)
+3. Registra la app con un nombre (por ejemplo, `aswa-web`)
+4. Copia el objeto `firebaseConfig` que aparece:
+
+```javascript
+const cfg = {
+  apiKey:            "AIzaSy...",
+  authDomain:        "your-project.firebaseapp.com",
+  projectId:         "your-project-id",
+  storageBucket:     "your-project.appspot.com",
+  messagingSenderId: "123456789",
+  appId:             "1:123456789:web:abc123"
+};
+```
+
+Este objeto va directamente en `index.html` y `ugc.html`.
+
+</Step>
+
+<Step title="Configurar las Reglas de Seguridad de Firestore">
+
+Las reglas de seguridad controlan quién puede leer y escribir cada colección. Pega estas reglas en **Firestore → Rules**:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /pedidos/{pedido} {
+      allow create: if request.auth != null;
+      allow read, update: if request.auth != null;
+    }
+
+    match /clientes/{cliente} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /negocios/{negocio} {
+      allow read: if request.auth != null;
+      allow write: if false; // solo admin via consola
+    }
+
+    match /ugc/{doc} {
+      allow create: if request.auth != null;
+      allow read: if true;
+      allow update, delete: if false; // solo admin via consola
+    }
+
+  }
+}
+```
+
+Publica las reglas haciendo clic en **Publish**.
+
+<Note>
+  La `apiKey` de Firebase Web es **pública por diseño oficial de Google/Firebase**. No es un secreto — está diseñada para estar en el código del cliente. La seguridad real viene de las Firestore Security Rules y los Authorized Domains, no de ocultar la API key.
+</Note>
+
+<Warning>
+  Nunca expongas credenciales de Service Account ni Admin SDK en código del lado del cliente. Esas sí son secretas y otorgan acceso total sin restricciones de reglas.
+</Warning>
+
+</Step>
+
+<Step title="Restringir tu API Key (producción)">
+
+Para limitar el uso de tu API key a tu dominio específico:
+
+1. Ve a [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services → Credentials**
+2. Encuentra la **Browser key** asociada a tu proyecto Firebase
+3. Haz clic en el lápiz para editar
+4. En **Application restrictions**, selecciona **HTTP referrers (web sites)**
+5. Agrega tu dominio:
+   ```
+   yourusername.github.io/*
+   ```
+6. Guarda los cambios
+
+Con esto, la API key solo funcionará desde tu dominio y no podrá ser usada por terceros en otros sitios.
+
+</Step>
+
+</Steps>

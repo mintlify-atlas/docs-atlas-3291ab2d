@@ -1,0 +1,149 @@
+---
+title: "Despliegue en GitHub Pages"
+description: "Guía paso a paso para desplegar ASWA en GitHub Pages con tu propia configuración de Firebase."
+---
+
+GitHub Pages es la opción de hosting recomendada para ASWA. Es gratuito para repositorios públicos, soporta HTTPS automáticamente y se integra directamente con el flujo de trabajo de Git.
+
+<Steps>
+
+<Step title="Clonar el repositorio">
+
+```bash
+git clone https://github.com/jsangama/aswa.git
+cd aswa
+```
+
+Si quieres mantener el repositorio como tuyo en GitHub, primero haz **Fork** desde la interfaz de GitHub y luego clona tu fork.
+
+</Step>
+
+<Step title="Actualizar la configuración de Firebase">
+
+Abre `index.html` y localiza el objeto `cfg` alrededor de la línea 38:
+
+```javascript
+const cfg = {
+  apiKey:            "AIzaSy...",
+  authDomain:        "pedidos-aswa-peru.firebaseapp.com",
+  projectId:         "pedidos-aswa-peru",
+  storageBucket:     "pedidos-aswa-peru.appspot.com",
+  messagingSenderId: "213964983594",
+  appId:             "1:213964983594:web:92d761a6e0cce9ddaa253"
+};
+```
+
+Reemplaza todos los valores con los de tu proyecto Firebase (los obtienes en Project Settings → Your apps).
+
+Repite el mismo proceso en `ugc.html`, que tiene su propio bloque de inicialización de Firebase.
+
+</Step>
+
+<Step title="Actualizar las constantes del negocio">
+
+En `index.html`, localiza el bloque de configuración multi-negocio y actualiza:
+
+```javascript
+const BUSINESS_ID = "minegocio001"; // Tu identificador único
+window.WA1 = "51XXXXXXXXX";         // Tu número WhatsApp principal
+window.WA2 = "51XXXXXXXXX";         // Tu número WhatsApp secundario
+```
+
+En `ugc.html`, actualiza también el `DELIVERY_PIN`:
+
+```javascript
+const DELIVERY_PIN = "XXXX"; // Elige un PIN seguro de 4 dígitos
+```
+
+Usa el mismo valor de `BUSINESS_ID` en ambos archivos.
+
+</Step>
+
+<Step title="Actualizar logo e imágenes de productos">
+
+Reemplaza los siguientes archivos en la raíz del repositorio con tus propias imágenes:
+
+| Archivo | Descripción |
+|---------|-------------|
+| `logo de aswa.jpg` | Logo del negocio, se muestra en el header de la app |
+| `aswa de 2 litros 1.png` | Foto del producto de 2 litros |
+| `aswa de 3 litros.png` | Foto del producto de 3 litros |
+| `galon familiar de 4 litros.png` | Foto del galón familiar de 4 litros |
+
+Mantén los mismos nombres de archivo o actualiza las referencias en `index.html`.
+
+</Step>
+
+<Step title="Subir cambios a GitHub">
+
+```bash
+git add .
+git commit -m "Configure for my business"
+git push origin main
+```
+
+Asegúrate de que el repositorio sea **público** en GitHub para que GitHub Pages funcione en el plan gratuito.
+
+</Step>
+
+<Step title="Habilitar GitHub Pages">
+
+1. Ve a tu repositorio en github.com
+2. Haz clic en **Settings** → **Pages**
+3. En **Source**, selecciona **Deploy from a branch**
+4. Configura:
+   - **Branch:** `main`
+   - **Folder:** `/ (root)`
+5. Haz clic en **Save**
+
+Después de 1-2 minutos, tu sitio estará disponible en:
+
+```
+https://yourusername.github.io/aswa
+```
+
+<Note>
+  Cada push a la rama `main` dispara un redeploy automático. Los cambios están disponibles en 1-2 minutos.
+</Note>
+
+</Step>
+
+<Step title="Agregar el dominio a Firebase Authorized Domains">
+
+Para que Firebase Authentication funcione desde tu dominio de GitHub Pages:
+
+1. Ve a **Firebase Console → Authentication → Settings**
+2. Haz clic en la pestaña **Authorized domains**
+3. Haz clic en **Add domain**
+4. Ingresa: `yourusername.github.io`
+5. Haz clic en **Add**
+
+Sin este paso, el inicio de sesión anónimo fallará con un error de dominio no autorizado.
+
+</Step>
+
+<Step title="Crear el registro inicial del negocio en Firestore">
+
+ASWA carga la configuración del negocio desde Firestore al iniciar. Crea el documento inicial:
+
+1. Ve a **Firebase Console → Firestore Database**
+2. Haz clic en **Start collection**
+3. Collection ID: `negocios`
+4. Document ID: el valor exacto de tu `BUSINESS_ID` (por ejemplo, `aswa001`)
+5. Agrega los siguientes campos:
+
+| Campo | Tipo | Valor de ejemplo |
+|-------|------|------------------|
+| `nombre` | string | `La Rica Chicha` |
+| `whatsapp1` | string | `51955273229` |
+| `whatsapp2` | string | `51986445531` |
+
+Puedes agregar campos adicionales como `distritos`, `precios` o `redesSociales` según necesites.
+
+</Step>
+
+</Steps>
+
+<Tip>
+  GitHub Pages es gratuito para repositorios públicos. Si quieres usar un dominio personalizado como `pedidos.laricachicha.com`, ve a **Settings → Pages → Custom domain** e ingresa tu dominio. También deberás agregar ese dominio a Firebase Authorized Domains.
+</Tip>

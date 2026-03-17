@@ -1,0 +1,110 @@
+---
+title: "Arquitectura del Proyecto"
+description: "Visión general de la arquitectura frontend y backend de ASWA."
+---
+
+ASWA es una Single Page Application (SPA) construida con HTML5, JavaScript vanilla (ES6+) y Tailwind CSS. El backend es completamente serverless usando Firebase. No hay servidor Node.js ni build step requerido — los archivos estáticos se sirven directamente desde GitHub Pages.
+
+## Estructura de archivos
+
+```
+/
+├── index.html                      # App principal de pedidos (SPA)
+├── ugc.html                        # Panel UGC y panel del deliverista
+├── css/
+│   └── styles.css                  # Estilos adicionales
+├── js/
+│   ├── app.js                      # Clases Cart, LoyaltySystem, Missions
+│   ├── config.js                   # Config de Firebase via variables de entorno
+│   ├── firebase.js                 # Inicialización de Firebase
+│   └── osm-maps.js                 # Integración con OpenStreetMap
+├── aswa de 2 litros 1.png          # Imagen de producto
+├── aswa de 3 litros.png            # Imagen de producto
+├── galon familiar de 4 litros.png  # Imagen de producto
+└── logo de aswa.jpg                # Logo del negocio
+```
+
+## Arquitectura frontend
+
+Toda la aplicación de pedidos vive dentro de `index.html`. La navegación entre pantallas se logra mostrando/ocultando divs con clase `.page`, sin recargar la página.
+
+### Pantallas de la app
+
+| Pantalla | Clase | Descripción |
+|----------|-------|-------------|
+| Pedir | `.page[data-page=pedir]` | Selección de productos, carrito y formulario de pedido |
+| Galería | `.page[data-page=galeria]` | Fotos UGC aprobadas de clientes |
+| Bono | `.page[data-page=bono]` | Formulario de envío de foto UGC para ganar puntos |
+| Concurso | `.page[data-page=concurso]` | Ranking de participantes y misiones de lealtad |
+
+La navegación la maneja la barra inferior (`.bnav-btn`). Al hacer clic en un botón, se desactivan todas las páginas y se activa la correspondiente con la clase `.active`.
+
+### Firebase SDK
+
+Firebase se carga via CDN con módulos ES6 (sin bundler requerido):
+
+```javascript
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import { getFirestore, collection, addDoc, query, where,
+         getDocs, serverTimestamp, doc, updateDoc, getDoc }
+  from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import { getAuth, signInAnonymously, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+```
+
+Las funciones de Firestore y Auth se exponen globalmente en `window.FB`, `window.db` y `window.auth` para que el código no-módulo del mismo archivo pueda accederlas.
+
+### Flujo de autenticación
+
+```javascript
+onAuthStateChanged(window.auth, u => {
+  if (u) window.currentUser = u;
+  else   signInAnonymously(window.auth).catch(console.error);
+});
+```
+
+Cuando el cliente abre la app, Firebase detecta si ya tiene sesión. Si no, crea automáticamente una sesión anónima. El UID de esta sesión se guarda en `window.currentUser.uid` y se asocia a los pedidos y puntos del cliente.
+
+## Backend: Firebase
+
+ASWA usa tres servicios de Firebase:
+
+- **Firestore** — Base de datos de documentos para pedidos, clientes, negocios y UGC
+- **Authentication** — Sesiones anónimas para clientes sin registro
+- **Storage** — Almacenamiento de fotos UGC subidas por clientes
+
+## Flujo de datos completo
+
+1. El cliente abre la app → Firebase crea una sesión anónima automáticamente
+2. Se carga la config del negocio desde Firestore `negocios/{BUSINESS_ID}`
+3. El cliente selecciona productos → el carrito se guarda en `localStorage`
+4. El cliente rellena el formulario de pedido y hace clic en "Pedir por WhatsApp"
+5. El pedido se guarda en Firestore colección `pedidos` con `estado: "Pendiente"`
+6. Se abre WhatsApp con el resumen del pedido pre-escrito para el número del negocio
+7. El negocio ve el pedido en el panel de admin y actualiza el estado
+8. El deliverista ingresa su PIN en `ugc.html` para acceder al panel
+9. Al confirmar entrega, el estado del pedido cambia a `"Confirmado"` en Firestore
+10. Se suman puntos de lealtad al cliente en la colección `clientes`
+
+## Componentes principales
+
+<CardGroup cols={2}>
+
+<Card title="Sistema de Pedidos" icon="cart-shopping">
+  Gestión del carrito en `localStorage`, formulario de cliente, cálculo de delivery por distrito, descuentos y generación del mensaje WhatsApp con resumen del pedido.
+</Card>
+
+<Card title="Sistema de Lealtad" icon="star">
+  Clase `LoyaltySystem` en `app.js`. Niveles bronce/plata/oro/diamante basados en pedidos y puntos. Misiones con recompensas (clase `Missions`). Descuentos automáticos por nivel.
+</Card>
+
+<Card title="UGC (Contenido de Usuarios)" icon="image">
+  Panel en `ugc.html` para que clientes suban fotos con su chicha. Las fotos se almacenan en Firebase Storage y los metadatos en la colección `ugc`. Panel de aprobación para admin.
+</Card>
+
+<Card title="Panel del Deliverista" icon="motorcycle">
+  Panel protegido por PIN en `ugc.html`. Permite al repartidor ver pedidos pendientes de su ruta y confirmar entregas, actualizando el estado en Firestore en tiempo real.
+</Card>
+
+</CardGroup>

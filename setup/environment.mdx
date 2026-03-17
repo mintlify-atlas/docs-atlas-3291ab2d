@@ -1,0 +1,156 @@
+---
+title: "Variables de Entorno"
+description: "Referencia de todas las variables de entorno y constantes de configuración de ASWA."
+---
+
+ASWA usa dos capas de configuración: variables de entorno para las credenciales de Firebase (gestionadas via `.env`) y constantes en línea en `index.html` para la configuración específica de cada negocio.
+
+## Variables de Firebase (`.env`)
+
+El archivo `.env.example` en la raíz del repositorio documenta todas las variables requeridas. Copia este archivo a `.env` y rellena los valores con los datos de tu proyecto Firebase.
+
+```bash
+cp .env.example .env
+```
+
+### Referencia de variables
+
+<ParamField path="FIREBASE_API_KEY" type="string" required>
+  Clave de API pública de Firebase. Identifica tu proyecto ante los servicios de Firebase.
+  
+  **Dónde encontrarla:** Project Settings → General → Your apps → Web app → `apiKey`
+  
+  **Formato:** `AIzaSy` seguido de 33 caracteres alfanuméricos
+  
+  ```
+  FIREBASE_API_KEY=AIzaSyAsAIZEEuE4Ha3xCFgfn8hBTictVi4CTIk
+  ```
+</ParamField>
+
+<ParamField path="FIREBASE_AUTH_DOMAIN" type="string" required>
+  Dominio de autenticación para OAuth y operaciones de Auth.
+  
+  **Dónde encontrarla:** Project Settings → General → Your apps → `authDomain`
+  
+  **Formato:** `{project-id}.firebaseapp.com`
+  
+  ```
+  FIREBASE_AUTH_DOMAIN=pedidos-aswa-peru.firebaseapp.com
+  ```
+</ParamField>
+
+<ParamField path="FIREBASE_DATABASE_URL" type="string">
+  URL del Realtime Database. Solo requerida si usas Firebase Realtime Database (no Firestore).
+  
+  **Dónde encontrarla:** Realtime Database → Data (URL en el panel)
+  
+  **Formato:** `https://{project-id}-default-rtdb.firebaseio.com`
+  
+  ```
+  FIREBASE_DATABASE_URL=https://pedidos-aswa-peru-default-rtdb.firebaseio.com
+  ```
+</ParamField>
+
+<ParamField path="FIREBASE_PROJECT_ID" type="string" required>
+  Identificador único global de tu proyecto Firebase.
+  
+  **Dónde encontrarla:** Project Settings → General → Project ID
+  
+  **Formato:** cadena en minúsculas con guiones, sin espacios
+  
+  ```
+  FIREBASE_PROJECT_ID=pedidos-aswa-peru
+  ```
+</ParamField>
+
+<ParamField path="FIREBASE_STORAGE_BUCKET" type="string" required>
+  Bucket de Cloud Storage para archivos y fotos UGC.
+  
+  **Dónde encontrarla:** Project Settings → General → Your apps → `storageBucket`
+  
+  **Formato:** `{project-id}.appspot.com`
+  
+  ```
+  FIREBASE_STORAGE_BUCKET=pedidos-aswa-peru.appspot.com
+  ```
+</ParamField>
+
+<ParamField path="FIREBASE_MESSAGING_SENDER_ID" type="string" required>
+  ID del remitente para Firebase Cloud Messaging (FCM). Requerido incluso si no usas notificaciones push.
+  
+  **Dónde encontrarla:** Project Settings → General → Your apps → `messagingSenderId`
+  
+  **Formato:** número entero de 9-12 dígitos
+  
+  ```
+  FIREBASE_MESSAGING_SENDER_ID=213964983594
+  ```
+</ParamField>
+
+<ParamField path="FIREBASE_APP_ID" type="string" required>
+  Identificador único de la Web App registrada dentro de tu proyecto Firebase.
+  
+  **Dónde encontrarla:** Project Settings → General → Your apps → `appId`
+  
+  **Formato:** `1:{sender-id}:web:{hex-string}`
+  
+  ```
+  FIREBASE_APP_ID=1:213964983594:web:92d761a6e0cce9ddaa253
+  ```
+</ParamField>
+
+<ParamField path="FIREBASE_MEASUREMENT_ID" type="string">
+  ID de medición de Google Analytics. Solo requerida si habilitaste Analytics en tu proyecto.
+  
+  **Dónde encontrarla:** Project Settings → General → Your apps → `measurementId`
+  
+  **Formato:** `G-` seguido de caracteres alfanuméricos
+  
+  ```
+  FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX
+  ```
+</ParamField>
+
+## Patrón en `config.js`
+
+El archivo `js/config.js` lee las variables de entorno y las expone como un objeto de configuración:
+
+```javascript
+const firebaseConfig = {
+  apiKey:            process.env.FIREBASE_API_KEY,
+  authDomain:        process.env.FIREBASE_AUTH_DOMAIN,
+  projectId:         process.env.FIREBASE_PROJECT_ID,
+  storageBucket:     process.env.FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
+  appId:             process.env.FIREBASE_APP_ID,
+};
+export default firebaseConfig;
+```
+
+<Info>
+  En la implementación actual con GitHub Pages (sin servidor Node.js), el objeto `cfg` se define directamente en línea dentro de `index.html` y `ugc.html`. El archivo `config.js` está disponible para flujos de build con bundlers como Vite o Webpack.
+</Info>
+
+## Constantes de negocio en `index.html`
+
+Además de las credenciales de Firebase, hay constantes de nivel de aplicación definidas directamente en `index.html`:
+
+```javascript
+const BUSINESS_ID = "aswa001"; // Identificador multi-tenant del negocio
+window.WA1 = "51955273229";    // Número WhatsApp principal (código país + número)
+window.WA2 = "51986445531";    // Número WhatsApp secundario
+const DELIVERY_PIN = "8521";   // PIN de acceso para el panel del deliverista
+```
+
+### Descripción de constantes
+
+| Constante | Descripción | Dónde actualizar |
+|-----------|-------------|------------------|
+| `BUSINESS_ID` | Identifica el negocio en Firestore. Todas las queries filtran por este valor. | `index.html` y `ugc.html` |
+| `WA1` | Número principal de WhatsApp al que se envían los pedidos. Incluye código de país (51 = Perú). | `index.html` (se sobreescribe si existe en Firestore) |
+| `WA2` | Número secundario de WhatsApp como respaldo. | `index.html` (se sobreescribe si existe en Firestore) |
+| `DELIVERY_PIN` | PIN de 4 dígitos que el deliverista ingresa para acceder al panel de confirmación. | `ugc.html` |
+
+<Warning>
+  Para producción, actualiza estas constantes antes de desplegar. El `DELIVERY_PIN` está hardcodeado en `ugc.html` y debe cambiarse a un valor seguro que solo conozca tu equipo de reparto. No uses el PIN por defecto `8521` en producción.
+</Warning>

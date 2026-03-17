@@ -1,0 +1,153 @@
+---
+title: "Gestión de Delivery"
+description: "Distritos de reparto, tarifas, captura GPS y panel de deliverista con autenticación PIN."
+---
+
+ASWA opera delivery a domicilio en tres distritos de la región San Martín, Perú. El sistema incluye captura de ubicación GPS en tiempo real y un panel privado para que los deliveristas confirmen las entregas.
+
+## Zonas de reparto y tarifas
+
+El costo de delivery se calcula automáticamente según la zona seleccionada en el selector `#zona`:
+
+| Zona | Costo de delivery |
+|---|---|
+| Morales | S/ 3.00 |
+| Tarapoto | S/ 4.00 |
+| Banda de Shilcayo | S/ 5.00 |
+| Recojo en local | Gratis |
+| A nivel nacional | S/ 10.00 |
+
+Al cambiar la zona, la función `calcTotal()` recalcula el total incluyendo delivery y actualiza la barra flotante `.pbig`.
+
+<Note>
+Las tarifas de delivery se suman al total del pedido antes de mostrar el resumen en el modal `.ov`. El costo de delivery también aparece desglosado en la nota de venta generada tras confirmar el pedido.
+</Note>
+
+## Recojo en local
+
+La opción "Recojo en local" tiene valor `0` (sin costo de delivery). El cliente selecciona esta opción cuando prefiere retirar su pedido directamente en la tienda.
+
+El negocio puede incluir un mapa integrado en la sección "Encuéntranos" del formulario de pedido. Las redes sociales y la ubicación en Google Maps se cargan desde Firestore `negocios/{BUSINESS_ID}` al iniciar la app.
+
+## Captura de ubicación GPS
+
+### Botón GPS
+
+El botón `.btn-gps` con id `btnGPS` permite al cliente compartir su ubicación en tiempo real para facilitar el reparto:
+
+```html
+<button class="btn-gps" id="btnGPS" onclick="toggleGPS()">
+  📡 UBICACIÓN EN TIEMPO REAL
+</button>
+<div class="gps-status" id="gpsStatus"></div>
+<div class="gps-live-box" id="gpsLiveBox">
+  <div class="gps-pulse"></div>
+  <div class="gps-live-info">
+    <div class="gli-title">📍 GPS activo — ubicación en vivo</div>
+    <div class="gli-coords" id="gpsLiveCoords">buscando señal...</div>
+  </div>
+  <button class="gps-stop-btn" onclick="detenerGPS()">✕ Detener</button>
+</div>
+```
+
+### Estados del botón GPS
+
+<CardGroup cols={2}>
+  <Card title="Predeterminado" icon="map-pin">
+    Borde estándar, texto amarillo. Listo para activarse.
+  </Card>
+  <Card title="Cargando" icon="loader">
+    Clase `.btn-gps.loading` — texto gris con animación `pulse` mientras obtiene la señal.
+  </Card>
+  <Card title="Activo" icon="navigation">
+    Clase `.btn-gps.success` — texto verde con fondo semitransparente verde. Aparece `.gps-live-box`.
+  </Card>
+  <Card title="Error" icon="alert-circle">
+    Clase `.btn-gps.error` — texto rojo cuando el navegador deniega el permiso de ubicación.
+  </Card>
+</CardGroup>
+
+### Caja GPS en vivo
+
+Cuando el GPS está activo, se muestra el componente `.gps-live-box.show`:
+
+- **Pulso animado** (`.gps-pulse`): círculo verde que escala de 1× a 1.5× en bucle, indicando señal activa.
+- **Coordenadas** (`.gli-coords` en `#gpsLiveCoords`): se actualiza en tiempo real con latitud/longitud.
+- **Botón detener** (`.gps-stop-btn`): llama a `detenerGPS()` para cancelar el seguimiento y ocultar el componente.
+
+## Estados de un pedido
+
+Cada pedido en Firestore `pedidos` tiene un campo `estado` que avanza a través del siguiente ciclo:
+
+<Steps>
+  <Step title="Pendiente">
+    Estado inicial al registrar el pedido. El negocio lo visualiza en el panel administrativo.
+  </Step>
+  <Step title="Pagado">
+    El administrador confirma que recibió el pago (Yape, Plin o Transferencia).
+  </Step>
+  <Step title="En reparto">
+    El deliverista recoge el pedido y sale a entregar.
+  </Step>
+  <Step title="Confirmado">
+    El deliverista confirma la entrega desde su panel. El cliente puede a su vez confirmar la recepción desde el modal `#mConfirmar`.
+  </Step>
+</Steps>
+
+## Panel del deliverista
+
+### Acceso
+
+El panel del deliverista se abre desde un botón discreto (`#btnDeliverista`) ubicado en la esquina inferior izquierda de la pantalla, con opacidad reducida (0.6) para no interferir con la experiencia del cliente:
+
+```css
+#btnDeliverista {
+  position: fixed;
+  bottom: 90px;
+  left: 16px;
+  z-index: 1200;
+  opacity: 0.6;
+}
+```
+
+Al pulsarlo, se abre el modal `.dlv-modal` centrado en pantalla con fondo oscuro y blur.
+
+### Autenticación por PIN
+
+El deliverista debe ingresar un PIN de 4 dígitos para acceder. El PIN predeterminado está definido en el código fuente:
+
+```javascript
+const DELIVERY_PIN = "8521";
+```
+
+<Warning>
+El PIN `8521` es el valor predeterminado. Debe cambiarse editando la constante `DELIVERY_PIN` en `ugc.html` antes de poner el sistema en producción. Cualquier persona con acceso al código fuente puede ver el PIN.
+</Warning>
+
+El teclado numérico del modal muestra 4 puntos (`.dlv-pin-dot`) que se llenan de amarillo a medida que el deliverista presiona cada dígito. Si el PIN es incorrecto, el sheet recibe la clase `.shake` que reproduce una animación de sacudida.
+
+### Búsqueda y confirmación de pedido
+
+Una vez autenticado, el deliverista avanza al paso 2 (`.dlv-step.active`):
+
+1. Ingresa el ID del pedido en un campo de texto.
+2. El sistema consulta Firestore `pedidos` para mostrar los detalles del pedido en la tarjeta `.dlv-pedido-card`.
+3. Si el pedido existe y está en estado "En reparto", el botón `.dlv-btn-confirm` queda habilitado.
+4. Al confirmar, se actualiza el campo `estado` del documento en Firestore a `'Confirmado'`.
+5. Se muestra la pantalla de éxito `.dlv-success` con un ícono animado y mensaje de confirmación.
+
+### Números WhatsApp para coordinación
+
+El sistema usa dos números de WhatsApp para la coordinación de pedidos:
+
+```javascript
+window.WA1 = "51955273229";  // número principal
+window.WA2 = "51986445531";  // número secundario
+```
+
+Ambos se pueden sobreescribir desde la configuración del negocio en Firestore (`negocios/{BUSINESS_ID}`). La función `cargarNegocio()` los actualiza al iniciar la app:
+
+```javascript
+if (data.whatsapp1) window.WA1 = data.whatsapp1;
+if (data.whatsapp2) window.WA2 = data.whatsapp2;
+```

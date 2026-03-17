@@ -1,0 +1,166 @@
+---
+title: "Arquitectura Multi-Negocio"
+description: "Cómo funciona el modelo multi-tenant de ASWA y cómo agregar un nuevo negocio a la plataforma."
+---
+
+ASWA está diseñado como una plataforma SaaS que puede servir a múltiples negocios desde una sola base de código y un solo proyecto Firebase. El modelo multi-tenant se basa en un identificador de negocio (`BUSINESS_ID`) que filtra todos los datos en Firestore.
+
+## El patrón BUSINESS_ID
+
+Cada instancia de la app tiene un `BUSINESS_ID` único hardcodeado en `index.html` y `ugc.html`:
+
+```javascript
+// En index.html y ugc.html
+const BUSINESS_ID = "aswa001";
+// La Rica Chicha es el primer negocio implementado en la plataforma
+```
+
+Este valor es el Document ID en la colección `negocios` de Firestore. Todas las queries de pedidos y clientes incluyen un filtro por este campo.
+
+## Cómo funciona el multi-tenancy
+
+Al iniciar la app, se ejecuta `cargarNegocio()` para obtener la configuración del negocio desde Firestore:
+
+```javascript
+async function cargarNegocio() {
+  try {
+    const snap = await window.FB.getDoc(
+      window.FB.doc(db, 'negocios', BUSINESS_ID)
+    );
+    if (snap.exists()) {
+      const data = snap.data();
+      if (data.nombre) document.querySelector('.bname').textContent = data.nombre;
+      if (data.whatsapp1) window.WA1 = data.whatsapp1;
+      if (data.whatsapp2) window.WA2 = data.whatsapp2;
+      window.NEGOCIO = data;
+    }
+  } catch(e) { console.warn('cargarNegocio:', e.message); }
+}
+```
+
+Esta función:
+1. Lee el documento `negocios/{BUSINESS_ID}` de Firestore
+2. Actualiza el nombre del negocio en la UI (`.bname`)
+3. Sobreescribe los números de WhatsApp por defecto con los del negocio
+4. Guarda la config completa en `window.NEGOCIO` para uso posterior
+
+Si el documento no existe en Firestore, la app funciona con los valores hardcodeados como fallback.
+
+## Primer negocio: La Rica Chicha
+
+**La Rica Chicha** (`BUSINESS_ID = "aswa001"`) es la primera implementación en producción de la plataforma ASWA. Vende chicha artesanal de maíz amazónico con delivery en los distritos de Morales, Tarapoto y Banda de Shilcayo en San Martín, Perú.
+
+## Agregar un nuevo negocio
+
+<Steps>
+
+<Step title="Crear el documento del negocio en Firestore">
+
+En Firebase Console → Firestore → colección `negocios`, crea un nuevo documento:
+
+- **Document ID:** un identificador único para el negocio (por ejemplo, `negocio002`)
+- **Campos requeridos:**
+
+| Campo | Tipo | Valor |
+|-------|------|-------|
+| `nombre` | string | Nombre del negocio |
+| `whatsapp1` | string | Número WhatsApp principal (con código de país) |
+| `whatsapp2` | string | Número WhatsApp secundario |
+
+</Step>
+
+<Step title="Hacer fork del repositorio">
+
+Cada negocio tiene su propio repositorio y URL de GitHub Pages:
+
+```bash
+# Clona tu fork
+git clone https://github.com/tunombre/aswa-negocio002.git
+cd aswa-negocio002
+```
+
+</Step>
+
+<Step title="Actualizar BUSINESS_ID">
+
+En `index.html`, cambia el `BUSINESS_ID`:
+
+```javascript
+// Antes
+const BUSINESS_ID = "aswa001";
+
+// Después
+const BUSINESS_ID = "negocio002";
+```
+
+Replica el cambio en `ugc.html`. Asegúrate de que el valor coincida exactamente con el Document ID en Firestore.
+
+</Step>
+
+<Step title="Actualizar la configuración de Firebase">
+
+Puedes elegir entre dos estrategias:
+
+**Opción A — Mismo proyecto Firebase (recomendado para empezar):**
+Usa el mismo objeto `cfg` de Firebase. Los datos de cada negocio están separados por `businessId` en Firestore. Las reglas de seguridad aplican a todos los negocios por igual.
+
+**Opción B — Proyecto Firebase separado:**
+Crea un nuevo proyecto Firebase y reemplaza el objeto `cfg` con las credenciales del nuevo proyecto. Ofrece aislamiento total de datos y billing separado.
+
+</Step>
+
+<Step title="Desplegar en GitHub Pages">
+
+```bash
+git add .
+git commit -m "Configure for negocio002"
+git push origin main
+```
+
+Habilita GitHub Pages en Settings → Pages. El nuevo negocio tendrá su propia URL:
+
+```
+https://tunombre.github.io/aswa-negocio002
+```
+
+Recuerda agregar este dominio a Firebase Authentication → Authorized Domains.
+
+</Step>
+
+</Steps>
+
+## Roadmap SaaS
+
+La arquitectura actual (BUSINESS_ID hardcodeado) es el primer paso. El roadmap contempla hacer este valor dinámico para eliminar la necesidad de forks:
+
+<CardGroup cols={2}>
+
+<Card title="URL-based routing" icon="link">
+  Obtener el negocio desde un query param: `?b=negocio002`. Un solo deployment sirve a todos los negocios. Ideal para demos rápidos.
+</Card>
+
+<Card title="Subdomain routing" icon="globe">
+  Cada negocio tiene su propio subdominio: `laricachicha.aswa.pe`, `chinchipe.aswa.pe`. Requiere DNS wildcard y lógica de detección de subdominio.
+</Card>
+
+<Card title="Login-based selection" icon="user">
+  El dueño del negocio hace login y ve su panel. El `BUSINESS_ID` se obtiene del perfil del usuario autenticado en Firestore.
+</Card>
+
+<Card title="Admin dashboard multi-negocio" icon="chart-bar">
+  Panel central para gestionar todos los negocios: pedidos en tiempo real, métricas de lealtad, aprobación de UGC y configuración desde una sola interfaz.
+</Card>
+
+</CardGroup>
+
+## Visión de la plataforma
+
+ASWA nació como el sistema digital de pedidos de **La Rica Chicha**, pero está diseñado para escalar como plataforma. Cualquier pequeño negocio — chicherías, juguerías, panaderías, tiendas de barrio — puede usar ASWA para:
+
+- **Vender online** con un catálogo de productos y carrito de compras
+- **Gestionar delivery** con tracking de estado por WhatsApp
+- **Automatizar la lealtad** con puntos, niveles y misiones
+- **Generar comunidad** con contenido UGC de sus clientes
+- **Escalar digitalmente** sin necesidad de apps nativas ni servidores propios
+
+La infraestructura serverless de Firebase y el hosting gratuito de GitHub Pages hacen que el costo de entrada sea prácticamente cero para nuevos negocios.

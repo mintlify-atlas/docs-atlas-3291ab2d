@@ -1,0 +1,133 @@
+---
+title: "Introducción a ASWA"
+description: "ASWA es una plataforma digital de pedidos móvil para negocios tradicionales, actualmente operando como La Rica Chicha en Tarapoto y Morales, Perú."
+---
+
+ASWA es un sistema digital de pedidos diseñado desde cero para modernizar la venta de productos tradicionales. Su primera implementación es **La Rica Chicha** — chicha de maíz artesanal amazónica en Tarapoto y Morales, Perú — y su arquitectura está construida desde el primer día para escalar como una plataforma SaaS multi-negocio.
+
+<Info>
+  El nombre ASWA proviene del quechua y significa "chicha" — la bebida fermentada tradicional de los pueblos amazónicos. La plataforma lleva el nombre del producto que digitaliza.
+</Info>
+
+## ¿Qué es ASWA?
+
+ASWA convierte el proceso manual de pedidos por WhatsApp en un flujo digital completo: el cliente elige sus productos en un catálogo móvil, proporciona sus datos de entrega, elige su método de pago, y el sistema genera automáticamente el mensaje de pedido y lo registra en Firestore. El negocio recibe el pedido, gestiona su estado y confirma la entrega — todo desde la misma plataforma.
+
+La plataforma incluye además un programa de fidelización por niveles, un sistema de contenido generado por usuarios (UGC), un panel de deliveristas con autenticación por PIN, y la generación de notas de venta descargables.
+
+## Visión del proyecto
+
+La Rica Chicha es el **caso real número uno** de ASWA. El objetivo a mediano plazo es convertir ASWA en una plataforma SaaS que cualquier pequeño negocio pueda adoptar para:
+
+- Vender sus productos online desde un catálogo móvil
+- Gestionar delivery con cálculo automático por zona
+- Automatizar la fidelización de clientes con niveles y descuentos
+- Generar comprobantes de venta internos
+- Escalar digitalmente sin necesidad de un equipo técnico propio
+
+<Note>
+  La base de datos Firestore está estructurada con soporte multi-negocio desde el inicio. Cada negocio se identifica con un `BUSINESS_ID` único (por ejemplo, `"aswa001"`) que aísla sus pedidos, clientes y configuración.
+</Note>
+
+## Estado actual del MVP
+
+ASWA se encuentra en producción y operativo:
+
+- Sistema de pedidos activo y funcional
+- Integración con WhatsApp completada
+- Base de datos Firestore operativa
+- Panel administrativo y de moderación UGC activo
+- Panel de deliveristas con PIN habilitado
+
+## Capacidades principales
+
+<CardGroup cols={2}>
+  <Card title="Catálogo y carrito" icon="basket-shopping" href="/features/ordering">
+    Presentaciones de 2L (S/ 9.00), 3L (S/ 13.00) y 4L familiar (S/ 15.00) con contador de cantidad, cálculo de total en tiempo real y descuentos automáticos por nivel de cliente.
+  </Card>
+  <Card title="Integración WhatsApp" icon="whatsapp" href="/features/ordering">
+    Al confirmar el pedido, el sistema genera el mensaje completo con productos, dirección, zona, método de pago y total, listo para enviar a los números del negocio.
+  </Card>
+  <Card title="Firebase backend" icon="database" href="/setup/firebase">
+    Firestore registra cada pedido con estados: Pendiente, Pagado, En reparto y Confirmado. Authentication anónima identifica sesiones. Storage almacena imágenes UGC.
+  </Card>
+  <Card title="Fidelización por niveles" icon="star" href="/features/loyalty">
+    Cuatro niveles: Bronce, Plata, Oro y Diamante. Cada nivel otorga descuentos crecientes y muestra una barra de progreso al siguiente nivel. Los beneficios tienen fecha de vencimiento con alertas activas.
+  </Card>
+  <Card title="Sistema de referidos" icon="users" href="/features/loyalty">
+    Cada cliente registrado recibe un código único (formato `ASWA-XXXXXXXX`). Al usarlo en un pedido, tanto el referidor como el referido obtienen descuentos automáticos.
+  </Card>
+  <Card title="UGC y galería" icon="camera" href="/features/ugc">
+    Los clientes suben fotos con su chicha para participar en concursos y ganar bonos. El panel administrativo en `ugc.html` permite aprobar, rechazar, destacar y medir el ROI del contenido.
+  </Card>
+  <Card title="Panel de deliveristas" icon="motorcycle" href="/guides/delivery-panel">
+    Los repartidores acceden con un PIN de 4 dígitos. Pueden buscar pedidos por número de teléfono y confirmar la entrega directamente desde el panel.
+  </Card>
+  <Card title="Nota de venta" icon="receipt">
+    Tras confirmar cada pedido, el sistema genera un comprobante visual con detalle de productos, total, datos del cliente y nivel de fidelización. Es descargable e imprimible.
+  </Card>
+</CardGroup>
+
+## Stack tecnológico
+
+ASWA es intencionalmente ligero: no usa frameworks de frontend ni proceso de build. Todo el código cliente se carga directamente en el navegador.
+
+| Capa | Tecnología |
+|------|------------|
+| Frontend | HTML5, JavaScript ES6+ (vanilla, sin bundler) |
+| Estilos | Tailwind CSS via CDN + CSS custom properties |
+| Backend | Firebase Firestore (base de datos en tiempo real) |
+| Auth | Firebase Authentication (sesiones anónimas) |
+| Storage | Firebase Storage (imágenes UGC) |
+| Automatización | Firebase Cloud Functions (preparado) |
+| Mapas | Google Maps Embed API |
+| Deploy | GitHub Pages |
+
+<Tip>
+  Al no requerir un proceso de build, puedes editar `index.html` directamente y ver los cambios reflejados en producción tras un push a GitHub Pages. No necesitas Node.js, webpack, ni ningún toolchain local para operar el sistema.
+</Tip>
+
+## Estructura del repositorio
+
+```
+aswa/
+├── index.html          # App principal: pedidos, fidelización, UGC, referidos
+├── ugc.html            # Panel administrativo: moderación UGC, gestión de pedidos
+├── js/
+│   ├── app.js          # Clases Cart, LoyaltySystem, Missions; función sendWhatsAppMessage
+│   └── config.js       # Configuración Firebase vía variables de entorno
+├── css/                # Estilos adicionales
+├── assets/             # Recursos estáticos
+├── images/             # Imágenes del producto y negocio
+└── .env.example        # Plantilla de variables de entorno
+```
+
+## Datos del negocio
+
+La Rica Chicha — primera implementación de ASWA — está ubicada en:
+
+**Dirección:** Jr. Sargento Lores #425, Morales – Tarapoto, Perú  
+**Referencia:** Cerca al parque central de Morales
+
+**Pedidos por WhatsApp:**
+- +51 955 273 229
+- +51 986 445 531
+
+**Pagos vía Yape:** +51 947 999 736
+
+## Próximos pasos
+
+<CardGroup cols={2}>
+  <Card title="Inicio rápido" icon="rocket" href="/quickstart">
+    Haz un fork, configura Firebase y despliega tu propia instancia en GitHub Pages en menos de 30 minutos.
+  </Card>
+  <Card title="Configuración Firebase" icon="fire" href="/setup/firebase">
+    Crea el proyecto en Firebase Console y configura Firestore, Authentication y Storage.
+  </Card>
+  <Card title="Variables de entorno" icon="gear" href="/setup/environment">
+    Aprende cómo gestionar las credenciales Firebase de forma segura.
+  </Card>
+  <Card title="Arquitectura multi-negocio" icon="building" href="/architecture/multi-business">
+    Entiende cómo el BUSINESS_ID y la estructura Firestore soportan múltiples negocios.
+  </Card>
+</CardGroup>

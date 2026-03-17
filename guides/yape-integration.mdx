@@ -1,0 +1,196 @@
+---
+title: "Integración con Yape"
+description: "Cómo configurar el QR de Yape en ASWA, el flujo de pago del cliente y la verificación manual de pagos para el negocio."
+---
+
+Yape es la billetera digital más popular del Perú, con más de 12 millones de usuarios activos. ASWA integra Yape como método de pago mediante visualización de QR — cuando el cliente selecciona Yape, aparece el código QR del negocio para que el cliente escanee y pague directamente desde su app.
+
+<Note>
+  La integración de Yape en ASWA es **solo de visualización** — no hay webhook de verificación automática. El negocio debe confirmar manualmente cada pago de Yape revisando su app antes de despachar el pedido.
+</Note>
+
+---
+
+## Cómo funciona en la app
+
+Cuando el cliente selecciona Yape en la sección de pago, el bloque `#yapeBox` (`.ybox`) aparece con animación:
+
+```html
+<div class="ybox" id="yapeBox">
+  <div class="ybox-tag" id="yboxTag">📱 YAPE</div>
+  <!-- Imagen: yape del negocio.jpg, 190x190px -->
+  <img src="yape%20del%20negocio.jpg" alt="QR Pago ASWA"
+       onerror="this.style.display='none'" id="yboxImg">
+  <div class="ynum">+51 947 999 736</div>
+  <p id="yboxTxt">Escanea el QR o transfiere al número de arriba</p>
+</div>
+```
+
+El bloque está oculto (`display: none`) por defecto y se vuelve visible (`.ybox.on`) al seleccionar Yape o Plin.
+
+---
+
+## Configurar tu QR de Yape
+
+<Steps>
+  <Step title="Obtén el QR de tu negocio en Yape">
+    1. Abre la app de Yape en el teléfono vinculado a tu número de negocio.
+    2. Toca tu foto de perfil o ícono en la esquina superior.
+    3. Selecciona **"Mi QR"** o **"Cobrar con QR"**.
+    4. Toca el botón para guardar o compartir la imagen del QR.
+    5. La imagen se guarda en tu galería.
+  </Step>
+
+  <Step title="Nombra el archivo correctamente">
+    El archivo debe llamarse exactamente:
+    ```
+    yape del negocio.jpg
+    ```
+    (con espacios, en minúsculas, extensión `.jpg`)
+
+    En el HTML, la referencia está codificada como URL:
+    ```html
+    src="yape%20del%20negocio.jpg"
+    ```
+    Si cambias el nombre del archivo, actualiza el atributo `src` en `index.html` y en `ugc.html`.
+  </Step>
+
+  <Step title="Sube el archivo al repositorio">
+    Coloca el archivo `yape del negocio.jpg` en el **directorio raíz** del proyecto (junto a `index.html`).
+
+    Si el archivo no existe o no carga, la imagen simplemente no se muestra (`onerror="this.style.display='none'"`) pero el número Yape sigue visible.
+  </Step>
+
+  <Step title="Actualiza el número Yape en el HTML">
+    El número se muestra en el elemento `.ynum` dentro de `#yapeBox`. Búscalo en `index.html` y `ugc.html`:
+
+    ```html
+    <div class="ynum">+51 947 999 736</div>
+    ```
+
+    Reemplaza `+51 947 999 736` por el número Yape de tu negocio. Mantén el formato `+51 XXXXXXXXX`.
+  </Step>
+
+  <Step title="Verifica en la app">
+    Recarga la app en tu teléfono, selecciona Yape como método de pago y confirma que:
+    - Aparece el tag "PAGAR CON YAPE" en amarillo
+    - Se muestra el QR de tu negocio (190×190px con bordes redondeados)
+    - El número de tu negocio aparece en grande bajo el QR
+    - El texto guía está visible: "Escanea el QR o transfiere al número de arriba"
+  </Step>
+</Steps>
+
+---
+
+## Flujo completo del cliente al pagar con Yape
+
+<Steps>
+  <Step title="Cliente selecciona Yape">
+    En la sección de pago, el cliente toca el botón "Yape". El borde del botón se vuelve amarillo y el bloque del QR aparece con una pequeña animación.
+  </Step>
+
+  <Step title="QR aparece en pantalla">
+    El cliente ve el QR del negocio, el número Yape y el tag "PAGAR CON YAPE".
+  </Step>
+
+  <Step title="Cliente abre Yape">
+    El cliente abre su app de Yape en el mismo teléfono o en otro dispositivo.
+  </Step>
+
+  <Step title="Escanea el QR o ingresa el número">
+    Dos opciones:
+    - **QR**: En Yape, toca el ícono de cámara/QR y escanea el código mostrado en la app ASWA.
+    - **Número**: En Yape, busca el número del negocio manualmente y toca "Pagar".
+  </Step>
+
+  <Step title="Ingresa el monto">
+    El cliente ingresa el monto exacto del pedido (el total que se muestra en la barra flotante de ASWA).
+  </Step>
+
+  <Step title="Envía el pago">
+    El cliente confirma el pago en Yape. Aparece la pantalla de confirmación con el monto, destinatario y número de operación.
+  </Step>
+
+  <Step title="Captura la confirmación">
+    El cliente toma una captura de pantalla de la confirmación de Yape.
+  </Step>
+
+  <Step title="Incluye la captura en el pedido por WhatsApp">
+    Al enviar el pedido desde ASWA, el mensaje se abre en WhatsApp. El cliente adjunta la captura de Yape al mismo chat del negocio.
+  </Step>
+</Steps>
+
+---
+
+## Verificación de pago por parte del negocio
+
+El negocio debe verificar manualmente cada pago Yape antes de preparar y despachar el pedido:
+
+<Steps>
+  <Step title="Revisa el mensaje de WhatsApp">
+    El mensaje del pedido incluirá el método de pago `Yape`. El cliente adjuntará la captura.
+  </Step>
+  <Step title="Confirma en la app Yape del negocio">
+    Abre la app Yape del negocio y revisa los cobros recientes. Verifica:
+    - El monto coincide con el total del pedido
+    - La fecha y hora son recientes
+    - El nombre del pagador coincide (o es razonablemente consistente) con el cliente
+  </Step>
+  <Step title="Despacha el pedido">
+    Solo cuando hayas confirmado el pago en Yape, procede a preparar y asignar el pedido a un deliverista.
+  </Step>
+</Steps>
+
+<Tip>
+  Pide a los clientes que incluyan su nombre completo en la descripción del pago de Yape (el campo de texto opcional). Esto facilita enormemente la verificación cuando hay múltiples pagos en un período corto.
+</Tip>
+
+---
+
+## Dimensiones y estilo del QR
+
+El elemento de imagen tiene estas características en el CSS:
+
+```css
+.ybox img {
+  width: 190px;
+  height: 190px;
+  border-radius: 14px;
+  margin: 0 auto 12px;
+  display: block;
+}
+```
+
+El QR se muestra a **190×190px** con esquinas redondeadas (14px). Para mejor calidad visual, usa una imagen de al menos **400×400px** — el navegador la escala hacia abajo sin perder nitidez. El formato JPG es aceptable; PNG también funciona si cambias la extensión en el `src`.
+
+---
+
+## Referencias de elementos HTML relevantes
+
+| Elemento | Rol |
+|---|---|
+| `#yapeBox` (`.ybox`) | Contenedor del QR, se muestra/oculta según método de pago |
+| `#yboxTag` (`.ybox-tag`) | Tag de texto: "PAGAR CON YAPE" o "PAGAR CON PLIN" |
+| `#yboxImg` | Imagen del QR: `yape del negocio.jpg` |
+| `.ynum` | Número Yape del negocio en texto grande |
+| `#yboxTxt` | Texto de instrucción bajo el número |
+
+---
+
+## Preguntas frecuentes
+
+<Accordion title="¿Puedo usar el mismo QR para Yape y Plin?">
+  En la implementación actual, sí — ambos métodos muestran el mismo `#yapeBox` con la misma imagen QR. Los QR de Yape y Plin son diferentes en realidad, ya que son apps distintas. Si quieres diferenciarlos, necesitas duplicar el contenedor y mostrar imágenes distintas según el método seleccionado.
+</Accordion>
+
+<Accordion title="¿El QR expira?">
+  El QR estático de Yape (el de tu perfil) no expira mientras tu cuenta Yape esté activa y vinculada al mismo número. Si cambias de número o app, genera un nuevo QR.
+</Accordion>
+
+<Accordion title="¿Puedo verificar pagos Yape automáticamente?">
+  Yape no ofrece una API pública de webhooks para negocios pequeños. La verificación automática requeriría integrarse con la API bancaria del BCP (emisor de Yape) o usar servicios de terceros, lo cual está fuera del alcance de la implementación actual de ASWA.
+</Accordion>
+
+<Accordion title="El cliente dice que pagó pero no veo el pago en mi Yape">
+  Posibles causas: el cliente ingresó el número equivocado, envió al número personal en lugar del número del negocio, o el pago está pendiente de acreditación. Pide al cliente que te muestre la captura con el número completo del destinatario visible.
+</Accordion>

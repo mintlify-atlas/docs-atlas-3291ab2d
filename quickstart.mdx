@@ -1,80 +1,295 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Inicio rápido"
+description: "Configura tu propia instancia de ASWA con Firebase y despliégala en GitHub Pages en menos de 30 minutos."
 ---
 
-## Get started in three steps
+Esta guía te lleva desde cero hasta una instancia de ASWA funcionando en producción. Necesitas una cuenta de GitHub y una cuenta de Firebase — ambas gratuitas.
 
-Get your documentation site running locally and make your first customization.
+<Info>
+  El plan gratuito de Firebase (Spark) es suficiente para el MVP completo. No necesitas tarjeta de crédito para comenzar.
+</Info>
 
-### Step 1: Set up your local environment
+<Steps>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Step title="Requisitos previos">
 
-### Step 2: Deploy your changes
+Antes de empezar, asegúrate de tener:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+- Una cuenta de [GitHub](https://github.com)
+- Una cuenta de [Firebase](https://firebase.google.com) (plan Spark gratuito)
+- Un navegador moderno (Chrome, Firefox, Safari o Edge actualizados)
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  No necesitas instalar Node.js, npm, ni ningún toolchain local. ASWA no requiere proceso de build — es HTML, CSS y JavaScript vanilla cargado directamente en el navegador.
 </Note>
+
+</Step>
+
+<Step title="Haz fork o clona el repositorio">
+
+Haz fork del repositorio en tu cuenta de GitHub o clónalo directamente:
+
+```bash
+git clone https://github.com/jsangama/aswa.git
+cd aswa
+```
+
+Si quieres desplegar en GitHub Pages con tu propia cuenta, asegúrate de hacer **fork** primero desde la interfaz de GitHub, y luego clonar tu fork:
+
+```bash
+git clone https://github.com/TU_USUARIO/aswa.git
+cd aswa
+```
+
+<Tip>
+  Hacer fork en lugar de clonar directamente te permite habilitar GitHub Pages en tu propia copia y conservar un historial independiente.
+</Tip>
+
+</Step>
+
+<Step title="Crea tu proyecto Firebase">
+
+1. Ve a [console.firebase.google.com](https://console.firebase.google.com)
+2. Haz clic en **Agregar proyecto**
+3. Nómbralo `pedidos-aswa-tunegocio` (usa un nombre descriptivo)
+4. Desactiva Google Analytics si no la necesitas (opcional)
+5. Haz clic en **Crear proyecto**
+
+Una vez creado el proyecto, habilita los tres servicios que ASWA requiere:
+
+**Firestore Database**
+1. En el panel izquierdo, ve a **Build → Firestore Database**
+2. Haz clic en **Crear base de datos**
+3. Elige **Modo de producción** (ajustarás las reglas de seguridad más adelante)
+4. Selecciona la región más cercana (por ejemplo, `us-central1`)
+
+**Authentication**
+1. Ve a **Build → Authentication**
+2. Haz clic en **Comenzar**
+3. En la pestaña **Sign-in method**, habilita **Anónimo**
+
+**Storage**
+1. Ve a **Build → Storage**
+2. Haz clic en **Comenzar**
+3. Acepta las reglas por defecto por ahora
+
+<Warning>
+  Antes de lanzar en producción, configura las reglas de seguridad de Firestore para restringir el acceso solo a dominios autorizados. Las reglas por defecto en modo producción bloquean todas las lecturas y escrituras hasta que las configures.
+</Warning>
+
+</Step>
+
+<Step title="Obtén tus credenciales Firebase">
+
+Necesitas las credenciales de la app web de Firebase:
+
+1. En Firebase Console, haz clic en el ícono de engranaje → **Configuración del proyecto**
+2. Baja hasta la sección **Tus apps** y haz clic en el ícono de web (`</>`)
+3. Registra la app con el nombre `aswa-web`
+4. Firebase te mostrará el objeto `firebaseConfig` con todas las claves
+
+Las variables que necesitas corresponden a las del archivo `.env.example`:
+
+```bash .env.example
+FIREBASE_API_KEY=<your-api-key>
+FIREBASE_AUTH_DOMAIN=<your-auth-domain>
+FIREBASE_DATABASE_URL=<your-database-url>
+FIREBASE_PROJECT_ID=<your-project-id>
+FIREBASE_STORAGE_BUCKET=<your-storage-bucket>
+FIREBASE_MESSAGING_SENDER_ID=<your-messaging-sender-id>
+FIREBASE_APP_ID=<your-app-id>
+FIREBASE_MEASUREMENT_ID=<your-measurement-id>
+```
+
+<Note>
+  La `apiKey` de Firebase Web es **pública por diseño de Google**. No es un secreto — está pensada para estar en el código cliente. La seguridad real viene de las Firestore Security Rules y los dominios autorizados en Firebase Console. Para más información, consulta la [documentación oficial de Firebase](https://firebase.google.com/docs/projects/api-keys).
+</Note>
+
+</Step>
+
+<Step title="Actualiza la configuración Firebase en index.html">
+
+Abre `index.html` y localiza el bloque de configuración Firebase cerca del inicio del archivo (dentro del primer `<script type="module">`):
+
+```javascript index.html
+// ── Firebase config (pública por diseño — seguridad en Firestore Rules) ──
+const cfg = {
+  apiKey:            "AIzaSyAsAIZEEuE4Ha3xCFgfn8hBTictVi4CTIk",
+  authDomain:        "pedidos-aswa-peru.firebaseapp.com",
+  projectId:         "pedidos-aswa-peru",
+  storageBucket:     "pedidos-aswa-peru.appspot.com",
+  messagingSenderId: "213964983594",
+  appId:             "1:213964983594:web:92d761a6e0cce9ddaa253"
+};
+```
+
+Reemplaza los valores con los de tu propio proyecto Firebase:
+
+```javascript index.html
+const cfg = {
+  apiKey:            "TU_API_KEY",
+  authDomain:        "tu-proyecto.firebaseapp.com",
+  projectId:         "tu-proyecto",
+  storageBucket:     "tu-proyecto.appspot.com",
+  messagingSenderId: "TU_SENDER_ID",
+  appId:             "TU_APP_ID"
+};
+```
+
+Repite el mismo reemplazo en `ugc.html`, que contiene el mismo bloque de configuración.
+
+<Warning>
+  Recuerda actualizar la configuración en **ambos archivos**: `index.html` y `ugc.html`. Ambos inicializan Firebase de forma independiente.
+</Warning>
+
+</Step>
+
+<Step title="Actualiza el BUSINESS_ID">
+
+ASWA usa un identificador de negocio para aislar los datos en Firestore cuando múltiples negocios usen la misma estructura de base de datos.
+
+En `index.html`, localiza:
+
+```javascript index.html
+// ── Identificador del negocio ──
+// Para agregar otro negocio, solo cambia este valor
+const BUSINESS_ID = "aswa001";
+```
+
+Cámbialo a un identificador único para tu negocio:
+
+```javascript index.html
+const BUSINESS_ID = "minegocio001";
+```
+
+Haz el mismo cambio en `ugc.html`:
+
+```javascript ugc.html
+const BUSINESS_ID = "minegocio001";
+```
+
+<Tip>
+  Usa un identificador descriptivo y sin espacios, como `laricachicha001` o `jugosdelselva002`. Este valor se usa como clave primaria del documento del negocio en la colección `negocios` de Firestore.
+</Tip>
+
+</Step>
+
+<Step title="Actualiza los números de WhatsApp">
+
+ASWA envía los pedidos a dos números de WhatsApp configurables. En `index.html`, localiza:
+
+```javascript index.html
+// Números WhatsApp por defecto (se sobreescriben si existen en Firestore)
+window.WA1 = "51955273229";
+window.WA2 = "51986445531";
+```
+
+Reemplaza con los números de tu negocio en formato internacional sin el símbolo `+`:
+
+```javascript index.html
+window.WA1 = "51XXXXXXXXX";  // Número principal
+window.WA2 = "51XXXXXXXXX";  // Número alternativo
+```
+
+Haz el mismo cambio en `ugc.html`.
+
+<Note>
+  Los números de WhatsApp también pueden configurarse dinámicamente desde Firestore en el documento `negocios/{BUSINESS_ID}` usando los campos `whatsapp1` y `whatsapp2`. Si existen en la base de datos, sobreescriben los valores hardcodeados en el HTML.
+</Note>
+
+Si tu negocio usa Yape, actualiza también el número de Yape en el HTML. Busca:
+
+```html index.html
+<div class="ynum">+51 947 999 736</div>
+```
+
+Y reemplázalo con tu número de Yape.
+
+</Step>
+
+<Step title="Despliega en GitHub Pages">
+
+GitHub Pages sirve el sitio directamente desde tu repositorio. No necesitas ningún servidor ni configuración adicional.
+
+1. Sube tus cambios al repositorio:
+
+```bash
+git add .
+git commit -m "Configure Firebase and business settings"
+git push origin main
+```
+
+2. Ve a tu repositorio en GitHub
+3. Abre **Settings → Pages**
+4. En **Source**, selecciona **Deploy from a branch**
+5. Elige la rama **main** y la carpeta **/ (root)**
+6. Haz clic en **Save**
+
+GitHub publicará el sitio en unos segundos. La URL tendrá el formato:
+
+```
+https://TU_USUARIO.github.io/aswa/
+```
+
+<Tip>
+  Una vez habilitado GitHub Pages, cada push a la rama `main` despliega automáticamente los cambios en producción en menos de un minuto.
+</Tip>
+
+</Step>
+
+<Step title="Verifica que todo funciona">
+
+Abre la URL de tu GitHub Pages y realiza estas verificaciones:
+
+**Catálogo y carrito**
+1. Verifica que aparecen los tres productos: Chicha 2L (S/ 9.00), 3L (S/ 13.00) y 4L familiar (S/ 15.00)
+2. Agrega unidades con los botones `+` y observa cómo se actualiza el total en la barra flotante inferior
+3. Selecciona una zona de delivery y confirma que el costo se suma al total
+
+**Datos del cliente y WhatsApp**
+1. Ingresa un número de teléfono, nombre y dirección
+2. Selecciona un método de pago
+3. Toca el botón **Continuar** en la barra flotante
+4. Verifica que aparece el resumen del pedido con todos los datos correctos
+5. Toca **Enviar por WhatsApp** y confirma que se abre WhatsApp con el mensaje pre-llenado
+
+**Registro en Firestore**
+1. Abre Firebase Console → Firestore
+2. Después de confirmar un pedido, verifica que aparece un nuevo documento en la colección `pedidos`
+
+<Warning>
+  Si el botón de WhatsApp no responde o Firestore no registra pedidos, verifica que copiaste las credenciales Firebase correctamente en el paso 5 y que habilitaste Anonymous Authentication en el paso 3.
+</Warning>
+
+**Panel de moderación UGC**
+
+El panel administrativo está disponible en:
+
+```
+https://TU_USUARIO.github.io/aswa/ugc.html
+```
+
+<Note>
+  El panel `ugc.html` no tiene autenticación de administrador en el MVP actual — es accesible por URL directa. Considera restringir el acceso mediante Firestore Security Rules o añadir autenticación antes de lanzar en producción.
+</Note>
+
+</Step>
+
+</Steps>
+
+## Próximos pasos
+
+<CardGroup cols={2}>
+  <Card title="Configuración Firebase detallada" icon="fire" href="/setup/firebase">
+    Aprende a configurar Firestore Security Rules, dominios autorizados y App Check para proteger tu instalación.
+  </Card>
+  <Card title="Sistema de pedidos" icon="cart-shopping" href="/features/ordering">
+    Entiende cómo funciona el catálogo, el carrito, el cálculo de delivery y la generación del mensaje WhatsApp.
+  </Card>
+  <Card title="Fidelización y referidos" icon="star" href="/features/loyalty">
+    Configura los niveles Bronce, Plata, Oro y Diamante con sus descuentos y el sistema de códigos referidos.
+  </Card>
+  <Card title="Arquitectura multi-negocio" icon="building" href="/architecture/multi-business">
+    Aprende cómo escalar ASWA para múltiples negocios usando BUSINESS_ID y la estructura Firestore.
+  </Card>
+</CardGroup>

@@ -1,0 +1,156 @@
+---
+title: "Panel del Deliverista"
+description: "Guía para deliveristas: cómo acceder al panel, autenticarse con PIN, buscar pedidos y registrar entregas desde la app."
+---
+
+El panel del deliverista permite a los repartidores confirmar entregas directamente desde la app del negocio, sin necesidad de una app separada. El acceso está protegido por un PIN de 4 dígitos.
+
+<Warning>
+  El PIN del deliverista controla el acceso para actualizar estados de pedidos a "Confirmado" en Firestore. Cambia el PIN predeterminado antes de entrar en operación. El PIN se define como `const DELIVERY_PIN = "8521"` en `ugc.html` (y en `index.html` si aplica). Busca esa línea y reemplaza `"8521"` por tu PIN privado.
+</Warning>
+
+## Acceder al panel
+
+El botón del deliverista es **discreto por diseño** — no es visible para los clientes al primer vistazo. Se encuentra en la **esquina inferior izquierda** de la pantalla, con un nivel de opacidad reducido (`.opacity: 0.6`).
+
+El botón `#btnDeliverista` tiene el texto **"🏍️ Soy deliverista"** y al pasar el cursor (o mantener presionado en móvil) se vuelve completamente visible con borde amarillo.
+
+---
+
+## Paso 1 — Autenticación por PIN
+
+Al tocar el botón `#btnDeliverista`, se abre el modal del panel deliverista (`#mDeliverista`, clase `.dlv-modal`). La primera vista es el **ingreso de PIN**.
+
+### Interfaz del teclado PIN
+
+El modal muestra:
+
+1. **Logo y título**: icono 🏍️, "PANEL DELIVERISTA" en grande, subtítulo del negocio.
+2. **Indicadores de dígitos** (`.dlv-pin-display`): 4 círculos (`.dlv-pin-dot`) que se van rellenando en amarillo (`.filled`) conforme el deliverista ingresa dígitos.
+3. **Teclado numérico** (`.dlv-pin-grid`): botones del 1 al 9, botón de borrar (⌫) y 0.
+4. **Botón de cierre** (✕) en la posición del 12 del teclado.
+
+### Cómo ingresar el PIN
+
+<Steps>
+  <Step title="Toca los dígitos de tu PIN">
+    Toca los botones numéricos en secuencia. Cada dígito ingresado llena un punto amarillo en el indicador superior.
+  </Step>
+  <Step title="PIN incorrecto">
+    Si los 4 dígitos no coinciden con `DELIVERY_PIN`, el panel muestra una animación de sacudida (`@keyframes shake`) y los puntos se vuelven rojos (`.dlv-pin-dot.error`). El campo se limpia para volver a intentar.
+  </Step>
+  <Step title="PIN correcto">
+    Si el PIN es correcto, el Step 1 se oculta (`dlv-step`) y el Step 2 se activa (`.dlv-step.active`). No hay pantalla de confirmación — el paso a la siguiente pantalla es inmediato.
+  </Step>
+</Steps>
+
+---
+
+## Paso 2 — Buscar el pedido
+
+En el Step 2, el deliverista busca el pedido por el **número de celular del cliente**.
+
+### Flujo de búsqueda
+
+<Steps>
+  <Step title="Ingresa el celular del cliente">
+    Escribe el número de 9 dígitos del cliente en el campo `#dlvTelCliente`. La búsqueda se dispara automáticamente al ingresar el número completo (función `buscarPedidoDeliverista`).
+  </Step>
+  <Step title="Mientras se busca">
+    Aparece el indicador `#dlvBuscando` con el mensaje "⏳ Buscando pedido...". La búsqueda consulta Firestore por un pedido activo (`estado != 'Confirmado'`) del `businessId` actual con ese teléfono.
+  </Step>
+  <Step title="Pedido encontrado">
+    Se muestra la tarjeta `.dlv-pedido-card` con `#dlvPedidoCard` visible:
+    - **Cliente** (`#dlvNombreCliente`): nombre del cliente
+    - **Dirección** (`#dlvDirCliente`): dirección de entrega
+    - **Pedido** (`#dlvItemsCliente`): productos y cantidades
+    - **Total** (`#dlvTotalCliente`, en amarillo): monto total a cobrar
+    - **Pago** (`#dlvPagoCliente`): método de pago (Efectivo, Yape, etc.)
+    - **Estado** (`#dlvEstadoCliente`, en verde): estado actual del pedido
+  </Step>
+  <Step title="Pedido no encontrado">
+    Si no hay pedido activo para ese teléfono, se muestra `#dlvNoPedido` con el mensaje en rojo: "❌ No se encontró un pedido activo para ese número." Verificar con el negocio el número correcto.
+  </Step>
+</Steps>
+
+---
+
+## Paso 3 — Confirmar la entrega
+
+Con el pedido visible en la tarjeta, el deliverista toca el botón verde **`.dlv-btn-confirm`** que dice **"✅ CONFIRMAR QUE ENTREGUÉ"**.
+
+### Qué sucede al confirmar
+
+1. El estado del pedido en Firestore se actualiza de `En reparto` (o el estado actual) a `"En reparto confirmado"` — marcado para que el cliente pueda proceder a su propia confirmación.
+2. Se muestra el **Step 3 — Pantalla de éxito** (`.dlv-success`) con:
+   - Icono ✅ grande con animación
+   - Mensaje "¡ENTREGA REGISTRADA!"
+   - Banner amarillo de espera: "⏳ Esperando confirmación del cliente para registrar como venta real en el sistema"
+3. El botón "🏍️ Listo — Cerrar panel" cierra el modal.
+
+### Pedido ya confirmado anteriormente
+
+Si el pedido ya fue confirmado, el componente `#dlvWarnYaConfirmado` (`.dlv-warn`) muestra la advertencia:
+
+> ⚠️ Este pedido ya fue confirmado anteriormente.
+
+El botón de confirmar puede seguir visible pero el sistema registrará que es una confirmación duplicada.
+
+---
+
+## Doble confirmación: Deliverista + Cliente
+
+ASWA implementa un sistema de **doble confirmación** de entrega:
+
+1. **Deliverista confirma** desde el panel que entregó el pedido.
+2. **Cliente confirma** desde la pantalla de éxito que efectivamente recibió su chicha.
+
+Solo después de ambas confirmaciones se genera la **Nota de Venta** y se registra el pedido como venta real en el historial de fidelización del cliente.
+
+Esto protege al negocio de disputas y garantiza que los descuentos de fidelidad solo se apliquen a pedidos genuinamente entregados.
+
+---
+
+## Cambiar el PIN del deliverista
+
+<Steps>
+  <Step title="Abre ugc.html en tu editor">
+    El PIN se define en el bloque `<script>` al inicio del archivo, cerca de la línea 46.
+  </Step>
+  <Step title="Localiza la línea del PIN">
+    ```javascript
+    // ══ PIN DEL DELIVERISTA — cámbialo cuando quieras ══
+    // Este PIN solo lo conoce el negocio y sus deliveristas
+    const DELIVERY_PIN = "8521";
+    ```
+  </Step>
+  <Step title="Cambia el valor">
+    Reemplaza `"8521"` por tu nuevo PIN de 4 dígitos. Elige uno que tus deliveristas puedan recordar fácilmente pero que no sea predecible.
+  </Step>
+  <Step title="Haz lo mismo en index.html si aplica">
+    Si tu despliegue usa `index.html` como entrada principal (con el panel deliverista también en ese archivo), busca la misma constante ahí y actualízala.
+  </Step>
+  <Step title="Despliega el cambio">
+    Sube los archivos modificados a GitHub. El cambio es efectivo de inmediato en el siguiente carga de la app.
+  </Step>
+</Steps>
+
+<Tip>
+  Cambia el PIN cada vez que un deliverista deje de trabajar contigo. No hay una lista de usuarios — el PIN es único y compartido. Un PIN comprometido permite a cualquier persona confirmar entregas.
+</Tip>
+
+---
+
+## Preguntas frecuentes
+
+<Accordion title="¿El deliverista necesita iniciar sesión con una cuenta?">
+  No. El acceso solo requiere el PIN de 4 dígitos. No hay cuentas de usuario para deliveristas — el PIN es la única autenticación. Esto simplifica la operación pero requiere mantener el PIN confidencial.
+</Accordion>
+
+<Accordion title="¿Qué pasa si el deliverista ingresa el PIN incorrecto varias veces?">
+  Actualmente no hay un límite de intentos ni bloqueo automático. El panel simplemente muestra el error de PIN y permite volver a intentar. Si necesitas mayor seguridad, considera implementar un contador de intentos en el JavaScript.
+</Accordion>
+
+<Accordion title="¿Puede el deliverista cancelar un pedido?">
+  No. El panel del deliverista solo permite confirmar entregas. Para cancelar un pedido, el negocio debe actualizarlo manualmente desde Firestore Console.
+</Accordion>
