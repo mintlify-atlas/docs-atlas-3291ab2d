@@ -1,0 +1,103 @@
+{
+  "projectType": "saas",
+  "projectName": "ASWA – Sistema Digital de Pedidos",
+  "projectDescription": "A mobile-first digital ordering platform for traditional Amazonian chicha, featuring delivery management, customer loyalty tiers, UGC, and a multi-business SaaS foundation.",
+  "theme": "almond",
+  "primaryColor": "#facc15",
+  "lightColor": "#fde047",
+  "darkColor": "#c27c00",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentación",
+        "groups": [
+          {
+            "group": "Introducción",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Funcionalidades",
+            "pages": [
+              "features/ordering",
+              "features/delivery",
+              "features/loyalty",
+              "features/ugc",
+              "features/admin"
+            ]
+          },
+          {
+            "group": "Configuración",
+            "pages": [
+              "setup/firebase",
+              "setup/environment",
+              "setup/deployment"
+            ]
+          },
+          {
+            "group": "Arquitectura",
+            "pages": [
+              "architecture/overview",
+              "architecture/firestore-schema",
+              "architecture/multi-business"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Guías",
+        "groups": [
+          {
+            "group": "Para Negocios",
+            "pages": [
+              "guides/getting-started",
+              "guides/managing-orders",
+              "guides/loyalty-program",
+              "guides/ugc-moderation"
+            ]
+          },
+          {
+            "group": "Para Deliveristas",
+            "pages": [
+              "guides/delivery-panel",
+              "guides/confirming-delivery"
+            ]
+          },
+          {
+            "group": "Pagos",
+            "pages": [
+              "guides/payment-methods",
+              "guides/yape-integration"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Interactive product catalog with 2L, 3L, and 4L chicha presentations",
+    "Dynamic shopping cart with automatic delivery cost calculation by district",
+    "WhatsApp order message generation with one tap",
+    "Firebase Firestore real-time order registration and status tracking",
+    "Customer loyalty tiers: Bronce, Plata, Oro, Diamante with discounts",
+    "Referral system with unique customer codes and progress tracking",
+    "UGC (User Generated Content) system: photo uploads, approval panel, contest rankings",
+    "Deliverista panel with PIN authentication for order confirmation",
+    "Automatic sales note (nota de venta) generation with download and print",
+    "GPS location capture for delivery address",
+    "Multi-business SaaS architecture via BUSINESS_ID config",
+    "Anonymous Firebase Authentication with Firestore Security Rules"
+  ],
+  "publicApiSurface": [
+    "Firestore collection: negocios/{BUSINESS_ID}",
+    "Firestore collection: pedidos (orders)",
+    "Firestore collection: clientes (customers with loyalty data)",
+    "Firestore collection: ugc (user generated content)",
+    "WhatsApp API: https://api.whatsapp.com/send?phone={number}&text={message}",
+    "Cart.addItem(item)",
+    "Cart.removeItem(itemId)",
+    "LoyaltySystem.addPoints(points)",
+    "sendWhatsAppMessage(phone, message)",
+    "cargarNegocio() — loads business config from Firestore",
+    "BUSINESS_ID — multi-tenant identifier constant"
+  ]
+}
